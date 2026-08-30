@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Interview Feedback Report - InterviewPrepAI</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "surface-container-highest": "#36333e",
+                      "on-primary-fixed-variant": "#4816cb",
+                      "surface-container-high": "#2b2933",
+                      "inverse-on-surface": "#312f39",
+                      "surface-variant": "#36333e",
+                      "background": "#14121b",
+                      "inverse-primary": "#603ce2",
+                      "on-tertiary-fixed-variant": "#6f3800",
+                      "error": "#ffb4ab",
+                      "on-secondary-container": "#00515d",
+                      "surface-container": "#201e28",
+                      "secondary-fixed-dim": "#2fd9f4",
+                      "primary-fixed": "#e6deff",
+                      "secondary": "#5de6ff",
+                      "surface-tint": "#cabeff",
+                      "on-tertiary-fixed": "#2f1400",
+                      "tertiary-fixed": "#ffdcc4",
+                      "tertiary-fixed-dim": "#ffb780",
+                      "on-secondary-fixed-variant": "#004e5a",
+                      "on-background": "#e6e0ee",
+                      "surface": "#14121b",
+                      "tertiary": "#ffb780",
+                      "primary-container": "#947dff",
+                      "surface-bright": "#3a3842",
+                      "primary": "#cabeff",
+                      "on-error": "#690005",
+                      "tertiary-container": "#d7791f",
+                      "outline": "#938ea1",
+                      "on-primary-container": "#2a0088",
+                      "on-surface": "#e6e0ee",
+                      "on-tertiary": "#4e2600",
+                      "on-surface-variant": "#c9c4d8",
+                      "on-tertiary-container": "#442000",
+                      "on-primary": "#31009a",
+                      "primary-fixed-dim": "#cabeff",
+                      "secondary-container": "#00cbe6",
+                      "on-primary-fixed": "#1c0062",
+                      "outline-variant": "#484555",
+                      "error-container": "#93000a",
+                      "on-secondary": "#00363e",
+                      "on-secondary-fixed": "#001f25",
+                      "on-error-container": "#ffdad6",
+                      "inverse-surface": "#e6e0ee",
+                      "surface-container-low": "#1c1a24",
+                      "surface-dim": "#14121b",
+                      "surface-container-lowest": "#0f0d16",
+                      "secondary-fixed": "#a2eeff"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "sm": "8px",
+                      "lg": "24px",
+                      "gutter": "20px",
+                      "md": "16px",
+                      "container-max": "1200px",
+                      "xs": "4px",
+                      "unit": "4px",
+                      "xl": "40px"
+              },
+              "fontFamily": {
+                      "body-sm": ["Inter"],
+                      "code-base": ["JetBrains Mono"],
+                      "headline-md": ["Inter"],
+                      "display-lg": ["Inter"],
+                      "title-sm": ["Inter"],
+                      "label-caps": ["Inter"],
+                      "display-lg-mobile": ["Inter"],
+                      "body-base": ["Inter"],
+                      "code-sm": ["JetBrains Mono"]
+              },
+              "fontSize": {
+                      "body-sm": ["13px", {"lineHeight": "1.5", "fontWeight": "400"}],
+                      "code-base": ["14px", {"lineHeight": "1.6", "fontWeight": "400"}],
+                      "headline-md": ["24px", {"lineHeight": "1.3", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                      "display-lg": ["48px", {"lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                      "title-sm": ["18px", {"lineHeight": "1.4", "fontWeight": "600"}],
+                      "label-caps": ["11px", {"lineHeight": "1.2", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                      "display-lg-mobile": ["32px", {"lineHeight": "1.2", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                      "body-base": ["15px", {"lineHeight": "1.6", "fontWeight": "400"}],
+                      "code-sm": ["12px", {"lineHeight": "1.5", "fontWeight": "400"}]
+              }
+            }
+          }
+        }
+    </script>
+<style>
+        .score-ring {
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        details > summary {
+            list-style: none;
+        }
+        details > summary::-webkit-details-marker {
+            display: none;
+        }
+        details[open] summary .expand-icon {
+            transform: rotate(180deg);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface font-body-base antialiased selection:bg-primary-container selection:text-on-primary-container overflow-x-hidden">
+<!-- SideNavBar -->
+<aside class="w-[240px] h-full flex flex-col bg-surface border-r border-outline-variant fixed left-0 top-0 z-40">
+<!-- Header -->
+<div class="p-lg flex items-center gap-md border-b border-outline-variant">
+<div class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center shrink-0 overflow-hidden border border-outline-variant">
+<span class="material-symbols-outlined text-on-surface">account_circle</span>
+</div>
+<div>
+<h1 class="font-title-sm text-title-sm font-bold text-on-surface truncate">InterviewPrepAI</h1>
+<p class="font-label-caps text-label-caps text-on-surface-variant truncate">Developer Edition</p>
+</div>
+</div>
+<!-- Navigation Tabs -->
+<nav class="flex-1 py-md overflow-y-auto flex flex-col gap-xs px-sm">
+<a class="flex items-center gap-md px-md py-sm rounded text-on-surface-variant hover:bg-surface-container-high transition-colors scale-95 duration-100 font-body-base text-body-base" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded text-on-surface-variant hover:bg-surface-container-high transition-colors scale-95 duration-100 font-body-base text-body-base" href="#">
+<span class="material-symbols-outlined text-[20px]">analytics</span>
+<span>DSA Tracker</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded text-on-surface-variant hover:bg-surface-container-high transition-colors scale-95 duration-100 font-body-base text-body-base" href="#">
+<span class="material-symbols-outlined text-[20px]">architecture</span>
+<span>System Design</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded text-primary font-bold border-r-2 border-primary bg-surface-container-lowest scale-95 duration-100 font-body-base text-body-base" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">forum</span>
+<span>Mock Interview</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded text-on-surface-variant hover:bg-surface-container-high transition-colors scale-95 duration-100 font-body-base text-body-base" href="#">
+<span class="material-symbols-outlined text-[20px]">route</span>
+<span>Roadmap</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded text-on-surface-variant hover:bg-surface-container-high transition-colors scale-95 duration-100 font-body-base text-body-base" href="#">
+<span class="material-symbols-outlined text-[20px]">edit_note</span>
+<span>Notes</span>
+</a>
+</nav>
+<!-- CTA & Footer -->
+<div class="p-md flex flex-col gap-sm border-t border-outline-variant">
+<button class="w-full py-sm px-md rounded bg-surface-container-high text-primary border border-outline-variant hover:bg-surface-container-highest transition-colors font-title-sm text-title-sm">
+                Upgrade Pro
+            </button>
+<div class="flex flex-col gap-xs mt-sm">
+<a class="flex items-center gap-md px-md py-sm rounded text-on-surface-variant hover:bg-surface-container-high transition-colors scale-95 duration-100 font-body-sm text-body-sm" href="#">
+<span class="material-symbols-outlined text-[18px]">settings</span>
+<span>Settings</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded text-on-surface-variant hover:bg-surface-container-high transition-colors scale-95 duration-100 font-body-sm text-body-sm" href="#">
+<span class="material-symbols-outlined text-[18px]">help_outline</span>
+<span>Support</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 left-[240px] z-30 flex items-center justify-between px-md h-[56px] w-[calc(100%-240px)] bg-surface border-b border-outline-variant">
+<!-- Breadcrumbs / Left side -->
+<div class="flex items-center gap-sm font-body-sm text-body-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">folder</span>
+<a class="hover:text-primary transition-colors" href="#">Mock Interviews</a>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<span class="text-on-surface font-bold">Feedback Report</span>
+</div>
+<!-- Trailing Actions -->
+<div class="flex items-center gap-md">
+<button class="px-md py-sm bg-primary text-on-primary rounded font-title-sm text-title-sm hover:opacity-90 transition-opacity">
+                Start mock
+            </button>
+<div class="flex items-center gap-xs text-on-surface-variant">
+<button class="p-xs rounded hover:bg-surface-container-high hover:text-primary transition-colors opacity-80 active:opacity-100">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="p-xs rounded hover:bg-surface-container-high hover:text-primary transition-colors opacity-80 active:opacity-100">
+<span class="material-symbols-outlined">contrast</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="ml-[240px] pt-[56px] min-h-screen">
+<div class="max-w-[1200px] mx-auto p-xl grid grid-cols-12 gap-gutter">
+<!-- Page Header -->
+<div class="col-span-12 mb-lg flex justify-between items-end border-b border-outline-variant pb-md">
+<div>
+<h2 class="font-display-lg text-display-lg text-on-surface mb-xs">Interview Feedback Report</h2>
+<p class="font-body-base text-body-base text-on-surface-variant">Meta E4 Backend Engineer Mock • Conducted Oct 24, 2023</p>
+</div>
+<button class="px-md py-sm rounded border border-outline-variant text-on-surface font-title-sm text-title-sm hover:bg-surface-container-high transition-colors flex items-center gap-sm">
+<span class="material-symbols-outlined text-[18px]">download</span>
+                    Export PDF
+                </button>
+</div>
+<!-- Bento Top Row: Score & Verdict -->
+<div class="col-span-12 md:col-span-4 bg-surface border border-outline-variant rounded-xl p-lg flex flex-col items-center justify-center relative overflow-hidden group hover:bg-surface-container-low transition-colors">
+<div class="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent pointer-events-none"></div>
+<h3 class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider mb-lg w-full text-left">Overall Score</h3>
+<div class="relative w-[140px] h-[140px] flex items-center justify-center mb-md">
+<svg class="w-full h-full score-ring" viewbox="0 0 100 100">
+<!-- Background ring -->
+<circle class="text-surface-container-high" cx="50" cy="50" fill="none" r="45" stroke="currentColor" stroke-width="8"></circle>
+<!-- Progress ring (82%) -->
+<circle class="text-primary transition-all duration-1000 ease-out" cx="50" cy="50" fill="none" r="45" stroke="currentColor" stroke-dasharray="282.7" stroke-dashoffset="50.88" stroke-linecap="round" stroke-width="8"></circle>
+</svg>
+<div class="absolute flex flex-col items-center justify-center">
+<span class="font-display-lg-mobile text-display-lg-mobile text-on-surface">82</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">/ 100</span>
+</div>
+</div>
+</div>
+<div class="col-span-12 md:col-span-8 grid grid-cols-2 gap-gutter">
+<div class="col-span-2 bg-surface border border-outline-variant rounded-xl p-lg flex flex-col justify-center bg-gradient-to-r from-secondary/10 to-transparent">
+<h3 class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider mb-sm">Final Verdict</h3>
+<div class="flex items-center gap-md">
+<span class="material-symbols-outlined text-[48px] text-secondary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<div>
+<p class="font-display-lg-mobile text-display-lg-mobile text-secondary font-bold">Likely Pass</p>
+<p class="font-body-sm text-body-sm text-on-surface mt-xs">Demonstrated strong architectural intuition and solid coding fundamentals. Minor hesitations in edge-case analysis.</p>
+</div>
+</div>
+</div>
+<!-- Recommendations Snippet -->
+<div class="col-span-2 bg-surface border border-outline-variant rounded-xl p-lg flex items-center justify-between">
+<div>
+<h4 class="font-title-sm text-title-sm text-on-surface mb-xs">Next Steps</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Based on this performance, we recommend focusing on 2 key areas before your real interview.</p>
+</div>
+<button class="px-md py-sm bg-primary text-on-primary rounded font-title-sm text-title-sm hover:opacity-90 transition-opacity flex items-center gap-sm shrink-0">
+<span class="material-symbols-outlined text-[18px]">add</span>
+                        Add to Revision Plan
+                    </button>
+</div>
+</div>
+<!-- AI Feedback Summary -->
+<div class="col-span-12 bg-surface border border-outline-variant rounded-xl p-lg mt-md">
+<div class="flex items-center gap-sm mb-md">
+<span class="material-symbols-outlined text-primary text-[20px]">robot_2</span>
+<h3 class="font-title-sm text-title-sm text-on-surface">AI Interviewer Summary</h3>
+</div>
+<p class="font-body-base text-body-base text-on-surface-variant leading-relaxed">
+                    The candidate approached the problem methodically, starting with a brute-force explanation before seamlessly transitioning to the optimal O(N) solution using a monotonic stack. Variable naming was clear, and code modularity was excellent. However, there was a slight delay in identifying the specific edge case when the input array contains duplicate maximums. Communication was largely clear, though occasionally the candidate began coding before fully concluding the complexity analysis with the interviewer. Overall, a highly competitive performance suitable for an E4 level.
+                </p>
+</div>
+<!-- Criterion Cards -->
+<div class="col-span-12 mt-lg flex items-center justify-between border-b border-outline-variant pb-sm">
+<h3 class="font-headline-md text-headline-md text-on-surface">Detailed Evaluation</h3>
+</div>
+<div class="col-span-12 md:col-span-4 bg-surface border border-outline-variant rounded-xl p-lg flex flex-col gap-md">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-sm">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">chat</span>
+<h4 class="font-title-sm text-title-sm text-on-surface">Communication</h4>
+</div>
+<div class="px-xs py-[2px] rounded border border-outline-variant bg-surface-container text-on-surface font-code-sm text-code-sm">
+                        75 / 100
+                    </div>
+</div>
+<div class="w-full bg-surface-container-high h-[4px] rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 75%;"></div>
+</div>
+<ul class="font-body-sm text-body-sm text-on-surface-variant list-disc pl-md space-y-sm marker:text-outline-variant">
+<li>Articulated thought process well during initial brainstorming.</li>
+<li>Missed prompting for constraints before jumping to solution.</li>
+<li>Good use of 'we' when discussing tradeoffs.</li>
+</ul>
+</div>
+<div class="col-span-12 md:col-span-4 bg-surface border border-outline-variant rounded-xl p-lg flex flex-col gap-md">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-sm">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">speed</span>
+<h4 class="font-title-sm text-title-sm text-on-surface">Optimality</h4>
+</div>
+<div class="px-xs py-[2px] rounded border border-outline-variant bg-surface-container text-on-surface font-code-sm text-code-sm">
+                        90 / 100
+                    </div>
+</div>
+<div class="w-full bg-surface-container-high h-[4px] rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 90%;"></div>
+</div>
+<ul class="font-body-sm text-body-sm text-on-surface-variant list-disc pl-md space-y-sm marker:text-outline-variant">
+<li>Achieved optimal time complexity O(N).</li>
+<li>Space complexity was minimal O(1) auxiliary.</li>
+<li>Avoided unnecessary data structures effectively.</li>
+</ul>
+</div>
+<div class="col-span-12 md:col-span-4 bg-surface border border-outline-variant rounded-xl p-lg flex flex-col gap-md">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-sm">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">fact_check</span>
+<h4 class="font-title-sm text-title-sm text-on-surface">Correctness</h4>
+</div>
+<div class="px-xs py-[2px] rounded border border-outline-variant bg-surface-container text-on-surface font-code-sm text-code-sm">
+                        85 / 100
+                    </div>
+</div>
+<div class="w-full bg-surface-container-high h-[4px] rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 85%;"></div>
+</div>
+<ul class="font-body-sm text-body-sm text-on-surface-variant list-disc pl-md space-y-sm marker:text-outline-variant">
+<li>Core logic was flawless and compiled cleanly.</li>
+<li>Missed handling empty array edge case initially.</li>
+<li>Dry run caught a minor off-by-one error before finalizing.</li>
+</ul>
+</div>
+<!-- Suggested Areas for Review (Chips) -->
+<div class="col-span-12 mt-md">
+<h4 class="font-title-sm text-title-sm text-on-surface mb-md">Suggested Areas for Review</h4>
+<div class="flex flex-wrap gap-sm">
+<span class="px-md py-xs rounded-full border border-primary text-primary bg-primary/10 font-label-caps text-label-caps">Monotonic Stack Edge Cases</span>
+<span class="px-md py-xs rounded-full border border-outline-variant text-on-surface-variant bg-surface-container font-label-caps text-label-caps">Proactive Constraint Clarification</span>
+<span class="px-md py-xs rounded-full border border-outline-variant text-on-surface-variant bg-surface-container font-label-caps text-label-caps">Off-by-one errors in loops</span>
+</div>
+</div>
+<!-- Full Transcript Accordion -->
+<div class="col-span-12 mt-xl border-t border-outline-variant pt-lg mb-xl">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-lg">Interview Transcript</h3>
+<div class="flex flex-col gap-sm">
+<details class="group bg-surface border border-outline-variant rounded-lg overflow-hidden" open="">
+<summary class="flex items-center justify-between p-md cursor-pointer hover:bg-surface-container-low transition-colors">
+<div class="flex items-center gap-md">
+<span class="font-code-base text-code-base text-on-surface-variant w-12">00:00</span>
+<span class="font-title-sm text-title-sm text-on-surface">Problem Introduction &amp; Clarification</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant expand-icon transition-transform duration-200">expand_more</span>
+</summary>
+<div class="p-md border-t border-outline-variant bg-surface-dim flex flex-col gap-md">
+<div class="flex gap-md">
+<div class="w-8 h-8 rounded bg-surface-container-high border border-outline-variant flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[16px] text-on-surface">robot_2</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant pt-xs">
+<strong class="text-on-surface font-semibold block mb-xs">AI Interviewer:</strong>
+                                    Given an array of integers temperatures represents the daily temperatures, return an array answer such that answer[i] is the number of days you have to wait after the ith day to get a warmer temperature. If there is no future day for which this is possible, keep answer[i] == 0 instead. How would you approach this?
+                                </div>
+</div>
+<div class="flex gap-md">
+<div class="w-8 h-8 rounded bg-primary/20 border border-primary/30 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[16px] text-primary">person</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant pt-xs">
+<strong class="text-on-surface font-semibold block mb-xs">You:</strong>
+                                    Okay, I understand. So for each day, I need to look ahead and find the index of the next greater element. A brute force way would be a nested loop, taking O(N^2) time. Let me just confirm, what are the constraints on the length of the array?
+                                </div>
+</div>
+</div>
+</details>
+<details class="group bg-surface border border-outline-variant rounded-lg overflow-hidden">
+<summary class="flex items-center justify-between p-md cursor-pointer hover:bg-surface-container-low transition-colors">
+<div class="flex items-center gap-md">
+<span class="font-code-base text-code-base text-on-surface-variant w-12">03:15</span>
+<span class="font-title-sm text-title-sm text-on-surface">Optimal Solution Design</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant expand-icon transition-transform duration-200">expand_more</span>
+</summary>
+<div class="p-md border-t border-outline-variant bg-surface-dim flex flex-col gap-md text-on-surface-variant font-body-sm text-body-sm">
+                            [Transcript content hidden for brevity...]
+                        </div>
+</details>
+<details class="group bg-surface border border-outline-variant rounded-lg overflow-hidden">
+<summary class="flex items-center justify-between p-md cursor-pointer hover:bg-surface-container-low transition-colors">
+<div class="flex items-center gap-md">
+<span class="font-code-base text-code-base text-on-surface-variant w-12">12:40</span>
+<span class="font-title-sm text-title-sm text-on-surface">Coding &amp; Dry Run</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant expand-icon transition-transform duration-200">expand_more</span>
+</summary>
+<div class="p-md border-t border-outline-variant bg-surface-dim flex flex-col gap-md text-on-surface-variant font-body-sm text-body-sm">
+                            [Transcript content hidden for brevity...]
+                        </div>
+</details>
+</div>
+</div>
+</div>
+</main>
+</body></html>

@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>InterviewPrepAI - Live Room</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "surface-container-highest": "#36333e",
+                        "on-primary-fixed-variant": "#4816cb",
+                        "surface-container-high": "#2b2933",
+                        "inverse-on-surface": "#312f39",
+                        "surface-variant": "#36333e",
+                        "background": "#14121b",
+                        "inverse-primary": "#603ce2",
+                        "on-tertiary-fixed-variant": "#6f3800",
+                        "error": "#ffb4ab",
+                        "on-secondary-container": "#00515d",
+                        "surface-container": "#201e28",
+                        "secondary-fixed-dim": "#2fd9f4",
+                        "primary-fixed": "#e6deff",
+                        "secondary": "#5de6ff",
+                        "surface-tint": "#cabeff",
+                        "on-tertiary-fixed": "#2f1400",
+                        "tertiary-fixed": "#ffdcc4",
+                        "tertiary-fixed-dim": "#ffb780",
+                        "on-secondary-fixed-variant": "#004e5a",
+                        "on-background": "#e6e0ee",
+                        "surface": "#14121b",
+                        "tertiary": "#ffb780",
+                        "primary-container": "#947dff",
+                        "surface-bright": "#3a3842",
+                        "primary": "#cabeff",
+                        "on-error": "#690005",
+                        "tertiary-container": "#d7791f",
+                        "outline": "#938ea1",
+                        "on-primary-container": "#2a0088",
+                        "on-surface": "#e6e0ee",
+                        "on-tertiary": "#4e2600",
+                        "on-surface-variant": "#c9c4d8",
+                        "on-tertiary-container": "#442000",
+                        "on-primary": "#31009a",
+                        "primary-fixed-dim": "#cabeff",
+                        "secondary-container": "#00cbe6",
+                        "on-primary-fixed": "#1c0062",
+                        "outline-variant": "#484555",
+                        "error-container": "#93000a",
+                        "on-secondary": "#00363e",
+                        "on-secondary-fixed": "#001f25",
+                        "on-error-container": "#ffdad6",
+                        "inverse-surface": "#e6e0ee",
+                        "surface-container-low": "#1c1a24",
+                        "surface-dim": "#14121b",
+                        "surface-container-lowest": "#0f0d16",
+                        "secondary-fixed": "#a2eeff"
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    spacing: {
+                        "sm": "8px",
+                        "lg": "24px",
+                        "gutter": "20px",
+                        "md": "16px",
+                        "container-max": "1200px",
+                        "xs": "4px",
+                        "unit": "4px",
+                        "xl": "40px"
+                    },
+                    fontFamily: {
+                        "body-sm": ["Inter"],
+                        "code-base": ["JetBrains Mono"],
+                        "headline-md": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "title-sm": ["Inter"],
+                        "label-caps": ["Inter"],
+                        "display-lg-mobile": ["Inter"],
+                        "body-base": ["Inter"],
+                        "code-sm": ["JetBrains Mono"]
+                    },
+                    fontSize: {
+                        "body-sm": ["13px", { lineHeight: "1.5", fontWeight: "400" }],
+                        "code-base": ["14px", { lineHeight: "1.6", fontWeight: "400" }],
+                        "headline-md": ["24px", { lineHeight: "1.3", letterSpacing: "-0.01em", fontWeight: "600" }],
+                        "display-lg": ["48px", { lineHeight: "1.1", letterSpacing: "-0.02em", fontWeight: "700" }],
+                        "title-sm": ["18px", { lineHeight: "1.4", fontWeight: "600" }],
+                        "label-caps": ["11px", { lineHeight: "1.2", letterSpacing: "0.05em", fontWeight: "600" }],
+                        "display-lg-mobile": ["32px", { lineHeight: "1.2", letterSpacing: "-0.02em", fontWeight: "700" }],
+                        "body-base": ["15px", { lineHeight: "1.6", fontWeight: "400" }],
+                        "code-sm": ["12px", { lineHeight: "1.5", fontWeight: "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        /* Custom scrollbar for an IDE feel */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #36333e; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #484555; }
+
+        /* Waveform Animation */
+        @keyframes pulse-wave {
+            0%, 100% { height: 8px; opacity: 0.6; }
+            50% { height: 20px; opacity: 1; }
+        }
+        .wave-bar {
+            width: 3px;
+            background-color: theme('colors.primary');
+            border-radius: theme('borderRadius.full');
+            animation: pulse-wave 1.2s ease-in-out infinite;
+            display: inline-block;
+            margin: 0 2px;
+        }
+        .wave-bar:nth-child(1) { animation-delay: 0.0s; }
+        .wave-bar:nth-child(2) { animation-delay: 0.2s; }
+        .wave-bar:nth-child(3) { animation-delay: 0.4s; }
+        .wave-bar:nth-child(4) { animation-delay: 0.1s; }
+        .wave-bar:nth-child(5) { animation-delay: 0.5s; }
+        .wave-bar:nth-child(6) { animation-delay: 0.3s; }
+
+        /* Syntax Highlighting Mock Colors */
+        .syn-keyword { color: #947dff; } /* primary-container */
+        .syn-func { color: #5de6ff; } /* secondary */
+        .syn-string { color: #ffb780; } /* tertiary */
+        .syn-comment { color: #938ea1; } /* outline */
+        .syn-number { color: #00cbe6; } /* secondary-container */
+    </style>
+</head>
+<body class="bg-background text-on-surface h-screen w-screen overflow-hidden flex flex-col font-body-base selection:bg-primary-container/30">
+<!-- TOP BAR (IMMERSIVE MODE) -->
+<header class="h-[56px] shrink-0 border-b border-outline-variant bg-surface-container-low flex items-center justify-between px-md z-10 shadow-[0_2px_10px_rgba(0,0,0,0.2)]">
+<!-- Left: Branding / Context -->
+<div class="flex items-center gap-md">
+<div class="w-8 h-8 rounded bg-primary/10 border border-primary/20 flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-[18px]">code_blocks</span>
+</div>
+<div>
+<h1 class="font-title-sm text-title-sm text-on-surface">Amazon SDE-2 <span class="text-outline mx-xs">·</span> DSA Round</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-none mt-[2px]">Interviewer: Sarah J. (AI)</p>
+</div>
+</div>
+<!-- Center: Timer -->
+<div class="flex items-center gap-sm bg-surface-container-highest border border-outline-variant rounded-full px-md py-[6px] shadow-inner">
+<div class="w-2 h-2 rounded-full bg-error animate-pulse"></div>
+<span class="font-code-base text-code-base text-on-surface font-bold tracking-widest">12:45</span>
+</div>
+<!-- Right: Controls -->
+<div class="flex items-center gap-sm">
+<button class="w-[40px] h-[40px] rounded-lg border border-outline-variant bg-surface hover:bg-surface-container-high text-on-surface transition-colors flex items-center justify-center group" title="Mute Microphone">
+<span class="material-symbols-outlined group-hover:text-primary transition-colors text-[20px]" style="font-variation-settings: 'FILL' 0;">mic</span>
+</button>
+<button class="w-[40px] h-[40px] rounded-lg border border-outline-variant bg-surface hover:bg-surface-container-high text-on-surface transition-colors flex items-center justify-center group" title="Disable Camera">
+<span class="material-symbols-outlined group-hover:text-primary transition-colors text-[20px]" style="font-variation-settings: 'FILL' 0;">videocam</span>
+</button>
+<div class="w-[1px] h-[24px] bg-outline-variant mx-xs"></div>
+<button class="h-[40px] px-md rounded-lg bg-error hover:bg-error/90 text-on-error font-title-sm text-title-sm transition-colors flex items-center gap-xs shadow-[0_0_15px_rgba(255,180,171,0.1)]">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">call_end</span>
+                End Interview
+            </button>
+</div>
+</header>
+<!-- MAIN WORKSPACE -->
+<main class="flex-1 flex overflow-hidden">
+<!-- LEFT PANEL (60%) - Problem & AI -->
+<section class="w-[55%] lg:w-[60%] flex flex-col border-r border-outline-variant bg-surface">
+<!-- Tabs -->
+<div class="h-[40px] border-b border-outline-variant flex items-center px-sm bg-surface-container-low shrink-0 gap-sm overflow-x-auto">
+<button class="h-full px-md border-b-2 border-primary text-primary font-title-sm text-[14px] flex items-center gap-xs">
+<span class="material-symbols-outlined text-[16px]">description</span>
+                    Problem
+                </button>
+<button class="h-full px-md border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-title-sm text-[14px] flex items-center gap-xs transition-colors">
+<span class="material-symbols-outlined text-[16px]">draw</span>
+                    Whiteboard
+                </button>
+</div>
+<!-- Problem Content (Scrollable) -->
+<div class="flex-1 overflow-y-auto p-lg pb-[120px]">
+<div class="flex items-center gap-sm mb-md">
+<h2 class="font-headline-md text-headline-md text-on-surface">1. Two Sum</h2>
+<span class="px-sm py-[2px] rounded-full bg-secondary/10 border border-secondary/20 text-secondary font-label-caps text-label-caps uppercase tracking-wider">Easy</span>
+</div>
+<div class="font-body-base text-body-base text-on-surface-variant space-y-md">
+<p>Given an array of integers <code class="font-code-sm text-code-sm bg-surface-container px-1 py-0.5 rounded text-on-surface border border-outline-variant">nums</code> and an integer <code class="font-code-sm text-code-sm bg-surface-container px-1 py-0.5 rounded text-on-surface border border-outline-variant">target</code>, return <em>indices of the two numbers such that they add up to <code class="font-code-sm text-code-sm bg-surface-container px-1 py-0.5 rounded text-on-surface border border-outline-variant">target</code></em>.</p>
+<p>You may assume that each input would have <strong><em>exactly</em> one solution</strong>, and you may not use the <em>same</em> element twice.</p>
+<p>You can return the answer in any order.</p>
+<div class="mt-lg">
+<h3 class="font-title-sm text-[15px] text-on-surface mb-xs">Example 1:</h3>
+<div class="bg-surface-container-low border border-outline-variant rounded-lg p-md font-code-sm text-code-sm text-on-surface-variant">
+<span class="text-on-surface font-semibold">Input:</span> nums = [2,7,11,15], target = 9<br/>
+<span class="text-on-surface font-semibold">Output:</span> [0,1]<br/>
+<span class="text-on-surface font-semibold">Explanation:</span> Because nums[0] + nums[1] == 9, we return [0, 1].
+                        </div>
+</div>
+<div class="mt-md">
+<h3 class="font-title-sm text-[15px] text-on-surface mb-xs">Example 2:</h3>
+<div class="bg-surface-container-low border border-outline-variant rounded-lg p-md font-code-sm text-code-sm text-on-surface-variant">
+<span class="text-on-surface font-semibold">Input:</span> nums = [3,2,4], target = 6<br/>
+<span class="text-on-surface font-semibold">Output:</span> [1,2]
+                        </div>
+</div>
+<div class="mt-lg">
+<h3 class="font-title-sm text-[15px] text-on-surface mb-xs">Constraints:</h3>
+<ul class="list-disc pl-lg space-y-[4px] font-code-sm text-code-sm">
+<li><code class="bg-surface-container px-1 rounded">2 &lt;= nums.length &lt;= 10<sup>4</sup></code></li>
+<li><code class="bg-surface-container px-1 rounded">-10<sup>9</sup> &lt;= nums[i] &lt;= 10<sup>9</sup></code></li>
+<li><code class="bg-surface-container px-1 rounded">-10<sup>9</sup> &lt;= target &lt;= 10<sup>9</sup></code></li>
+<li><strong>Only one valid answer exists.</strong></li>
+</ul>
+</div>
+</div>
+</div>
+<!-- AI Interviewer Dock (Sticky Bottom) -->
+<div class="absolute bottom-0 left-0 w-[55%] lg:w-[60%] border-t border-r border-outline-variant bg-surface/90 backdrop-blur-md p-md flex flex-col gap-sm">
+<!-- Transcription / Status -->
+<div class="flex items-start gap-md">
+<div class="w-10 h-10 rounded-full bg-primary-container/20 border border-primary/30 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(202,190,255,0.1)]">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">smart_toy</span>
+</div>
+<div class="flex-1">
+<p class="font-body-sm text-body-sm text-primary mb-1">Sarah (AI Interviewer)</p>
+<p class="font-body-base text-body-base text-on-surface line-clamp-2">"That's a good start. You've identified the brute force approach. Can you think of a way to optimize it using a data structure to achieve O(n) time complexity?"</p>
+</div>
+<!-- Voice Waveform -->
+<div class="h-10 flex items-center gap-[2px] px-sm bg-surface-container rounded-lg border border-outline-variant shrink-0">
+<div class="wave-bar"></div>
+<div class="wave-bar"></div>
+<div class="wave-bar"></div>
+<div class="wave-bar"></div>
+<div class="wave-bar"></div>
+<div class="wave-bar"></div>
+</div>
+</div>
+<!-- Action Hints -->
+<div class="flex items-center gap-sm mt-xs pl-[56px]">
+<button class="px-sm py-[4px] rounded-full border border-outline-variant bg-surface-container-low hover:bg-surface-container hover:border-outline text-on-surface-variant hover:text-on-surface font-body-sm text-[13px] flex items-center gap-xs transition-colors">
+<span class="material-symbols-outlined text-[14px]">lightbulb</span>
+                        Ask for hint
+                    </button>
+<button class="px-sm py-[4px] rounded-full border border-outline-variant bg-surface-container-low hover:bg-surface-container hover:border-outline text-on-surface-variant hover:text-on-surface font-body-sm text-[13px] flex items-center gap-xs transition-colors">
+<span class="material-symbols-outlined text-[14px]">repeat</span>
+                        Repeat question
+                    </button>
+</div>
+</div>
+</section>
+<!-- RIGHT PANEL (40%) - Code Editor -->
+<section class="w-[45%] lg:w-[40%] flex flex-col bg-surface-container-lowest relative">
+<!-- Editor Toolbar -->
+<div class="h-[40px] border-b border-outline-variant bg-surface-container flex items-center justify-between px-sm shrink-0">
+<!-- Language Selector -->
+<button class="flex items-center gap-xs px-sm py-[4px] rounded hover:bg-surface-variant text-on-surface font-code-sm text-code-sm transition-colors border border-transparent hover:border-outline-variant">
+<img alt="Python Logo" class="w-4 h-4 opacity-80" data-alt="Python programming language logo icon" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBsohJmJvfqlhhrqO4QX5vGoUQsS9CNyukRtd0nngViS3yeP2gVJdk4j64LdIVzJZ-lk9POzEARSY0IQ19gsPG5iiOaAV4s6K24pDy4Dja4PyOZS8OVYoJNiZuLdqfzURb_K0xEy-f_-LuEipXBJKVBhSD2jnyPAEfh0P7PgmRAquv_blCT9_o3AR4m4SJguLJT8NLlLHLSyzLryeqel6_HWhSRI4jqQxgIuRoS490CX32D0jEAxW0eWA"/>
+                    Python 3
+                    <span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span>
+</button>
+<!-- Actions -->
+<div class="flex items-center gap-xs">
+<button class="w-8 h-8 flex items-center justify-center rounded hover:bg-surface-variant text-on-surface-variant hover:text-on-surface transition-colors" title="Settings">
+<span class="material-symbols-outlined text-[18px]">settings</span>
+</button>
+<div class="w-[1px] h-4 bg-outline-variant mx-xs"></div>
+<button class="h-8 px-md rounded bg-primary hover:bg-primary/90 text-on-primary font-title-sm text-[13px] flex items-center gap-xs transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+                        Run Code
+                    </button>
+</div>
+</div>
+<!-- Monaco-style Editor Area -->
+<div class="flex-1 flex overflow-hidden bg-surface-container-lowest font-code-base text-code-base leading-relaxed">
+<!-- Line Numbers -->
+<div class="w-[48px] shrink-0 bg-surface-container-low border-r border-outline-variant text-right pr-sm py-md text-outline select-none flex flex-col font-code-sm text-[13px]">
+<span>1</span>
+<span>2</span>
+<span>3</span>
+<span>4</span>
+<span>5</span>
+<span>6</span>
+<span>7</span>
+<span>8</span>
+<span>9</span>
+<span>10</span>
+</div>
+<!-- Code Textarea (Mocked for syntax highlight visual) -->
+<div class="flex-1 p-md overflow-auto whitespace-pre font-code-sm text-[14px] text-on-surface outline-none" contenteditable="true" spellcheck="false">
+<span class="syn-keyword">class</span> Solution:
+    <span class="syn-keyword">def</span> <span class="syn-func">twoSum</span>(self, nums: List[int], target: int) -&gt; List[int]:
+        <span class="syn-comment"># We can use a hash map to store the value and its index</span>
+        seen = {}
+        
+        <span class="syn-keyword">for</span> i, num <span class="syn-keyword">in</span> <span class="syn-func">enumerate</span>(nums):
+            complement = target - num
+            <span class="syn-keyword">if</span> complement <span class="syn-keyword">in</span> seen:
+                <span class="syn-keyword">return</span> [seen[complement], i]
+            seen[num] = i
+            
+        <span class="syn-keyword">return</span> [] <span class="syn-comment"># Should not be reached based on constraints</span>
+</div>
+</div>
+<!-- Test Cases Panel (Collapsible Bottom) -->
+<div class="h-[240px] border-t border-outline-variant bg-surface-container-low flex flex-col shrink-0 shadow-[0_-4px_20px_rgba(0,0,0,0.15)] z-10">
+<!-- Panel Header -->
+<div class="h-[40px] border-b border-outline-variant flex items-center px-sm gap-sm bg-surface-container">
+<button class="h-full px-md text-on-surface font-title-sm text-[13px] flex items-center gap-xs hover:bg-surface-variant rounded-t mt-[2px] transition-colors">
+<span class="material-symbols-outlined text-[16px]">terminal</span>
+                        Testcases
+                    </button>
+<button class="h-full px-md text-on-surface-variant font-title-sm text-[13px] flex items-center gap-xs hover:bg-surface-variant rounded-t mt-[2px] transition-colors">
+<span class="material-symbols-outlined text-[16px]">fact_check</span>
+                        Test Result
+                    </button>
+<div class="flex-1"></div>
+<button class="w-8 h-8 flex items-center justify-center rounded hover:bg-surface-variant text-on-surface-variant hover:text-on-surface transition-colors" title="Expand">
+<span class="material-symbols-outlined text-[18px]">keyboard_arrow_up</span>
+</button>
+</div>
+<!-- Panel Content -->
+<div class="flex-1 flex flex-col p-md overflow-y-auto">
+<!-- Case Tabs -->
+<div class="flex gap-sm mb-md">
+<button class="px-md py-[4px] rounded-md bg-surface-variant border border-outline text-on-surface font-code-sm text-[13px]">Case 1</button>
+<button class="px-md py-[4px] rounded-md bg-transparent border border-transparent hover:bg-surface-variant text-on-surface-variant font-code-sm text-[13px]">Case 2</button>
+<button class="px-md py-[4px] rounded-md bg-transparent border border-transparent hover:bg-surface-variant text-on-surface-variant font-code-sm text-[13px]">Case 3</button>
+</div>
+<!-- Input/Output Fields -->
+<div class="space-y-md font-code-sm text-code-sm">
+<div>
+<div class="text-on-surface-variant mb-xs text-[12px]">nums =</div>
+<div class="w-full bg-surface-container-lowest border border-outline-variant rounded p-sm text-on-surface font-code-sm">
+                                [2,7,11,15]
+                            </div>
+</div>
+<div>
+<div class="text-on-surface-variant mb-xs text-[12px]">target =</div>
+<div class="w-full bg-surface-container-lowest border border-outline-variant rounded p-sm text-on-surface font-code-sm">
+                                9
+                            </div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+</body></html>

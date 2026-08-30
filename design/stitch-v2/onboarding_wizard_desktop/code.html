@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>InterviewPrepAI - Onboarding</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-surface-variant": "#c9c4d8",
+                        "on-secondary-fixed-variant": "#004e5a",
+                        "on-primary-fixed": "#1c0062",
+                        "on-tertiary": "#003824",
+                        "error": "#ffb4ab",
+                        "primary-fixed": "#e6deff",
+                        "on-primary-container": "#2a0088",
+                        "inverse-on-surface": "#322f39",
+                        "inverse-surface": "#e6e0ed",
+                        "surface-bright": "#3a3842",
+                        "primary-container": "#947dff",
+                        "on-tertiary-container": "#00311f",
+                        "surface-variant": "#36333d",
+                        "on-error-container": "#ffdad6",
+                        "surface-dim": "#14121b",
+                        "on-primary": "#31009a",
+                        "on-secondary-fixed": "#001f25",
+                        "primary": "#cabeff",
+                        "primary-fixed-dim": "#cabeff",
+                        "surface-container-lowest": "#0f0d16",
+                        "on-tertiary-fixed-variant": "#005236",
+                        "surface-container-high": "#2b2932",
+                        "tertiary-container": "#00a572",
+                        "on-tertiary-fixed": "#002113",
+                        "error-container": "#93000a",
+                        "background": "#14121b",
+                        "tertiary": "#4edea3",
+                        "surface-tint": "#cabeff",
+                        "secondary-fixed-dim": "#2fd9f4",
+                        "outline": "#938ea1",
+                        "on-secondary-container": "#00515d",
+                        "secondary": "#5de6ff",
+                        "on-background": "#e6e0ed",
+                        "tertiary-fixed": "#6ffbbe",
+                        "on-secondary": "#00363e",
+                        "surface-container-highest": "#36333d",
+                        "surface": "#14121b",
+                        "secondary-container": "#00cbe6",
+                        "inverse-primary": "#603ce2",
+                        "on-surface": "#e6e0ed",
+                        "on-primary-fixed-variant": "#4816cb",
+                        "tertiary-fixed-dim": "#4edea3",
+                        "on-error": "#690005",
+                        "surface-container-low": "#1c1a24",
+                        "secondary-fixed": "#a2eeff",
+                        "outline-variant": "#484555",
+                        "surface-container": "#211e28"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "4xl": "40px",
+                        "base": "4px",
+                        "xl": "20px",
+                        "6xl": "64px",
+                        "2xl": "24px",
+                        "3xl": "32px",
+                        "sm": "8px",
+                        "5xl": "48px",
+                        "xs": "4px",
+                        "lg": "16px",
+                        "md": "12px"
+                    },
+                    "fontFamily": {
+                        "body-sm": ["Inter"],
+                        "title-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "display-md": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "body-md": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "code-md": ["JetBrains Mono"],
+                        "body-lg": ["Inter"],
+                        "label-md": ["Inter"],
+                        "title-lg": ["Inter"],
+                        "label-caps": ["JetBrains Mono"],
+                        "headline-md": ["Inter"],
+                        "headline-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "body-sm": ["14px", { "lineHeight": "1.5", "fontWeight": "400" }],
+                        "title-md": ["18px", { "lineHeight": "1.5", "fontWeight": "500" }],
+                        "headline-lg": ["36px", { "lineHeight": "1.3", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "display-md": ["48px", { "lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "label-sm": ["12px", { "lineHeight": "1.5", "fontWeight": "500" }],
+                        "body-md": ["15px", { "lineHeight": "1.5", "fontWeight": "400" }],
+                        "display-lg": ["60px", { "lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "code-md": ["14px", { "lineHeight": "1.5", "fontWeight": "400" }],
+                        "body-lg": ["16px", { "lineHeight": "1.5", "fontWeight": "400" }],
+                        "label-md": ["13px", { "lineHeight": "1.5", "fontWeight": "500" }],
+                        "title-lg": ["20px", { "lineHeight": "1.5", "fontWeight": "500" }],
+                        "label-caps": ["11px", { "lineHeight": "1.5", "letterSpacing": "0.06em", "fontWeight": "600" }],
+                        "headline-md": ["30px", { "lineHeight": "1.3", "fontWeight": "600" }],
+                        "headline-sm": ["24px", { "lineHeight": "1.3", "fontWeight": "600" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body {
+            background-color: #14121b;
+            color: #e6e0ed;
+        }
+        .step-container {
+            display: none;
+        }
+        .step-container.active {
+            display: block;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .chip-active {
+            background-color: #947dff;
+            color: #2a0088;
+            border-color: #947dff;
+        }
+        .company-active {
+            border-color: #947dff;
+            background-color: rgba(148, 125, 255, 0.1);
+        }
+        
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #cabeff;
+            cursor: pointer;
+            margin-top: -8px;
+            box-shadow: 0 0 10px rgba(202, 190, 255, 0.5);
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #36333d;
+            border-radius: 2px;
+        }
+        
+        .loading-ring {
+            width: 80px;
+            height: 80px;
+            border: 4px solid #36333d;
+            border-top-color: #cabeff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center relative overflow-hidden font-body-md text-on-surface">
+<!-- Header Actions -->
+<div class="absolute top-0 left-0 w-full p-2xl flex justify-between items-center z-10">
+<div class="font-headline-sm text-headline-sm font-bold text-on-surface">
+            InterviewPrepAI
+        </div>
+<button class="text-on-surface-variant hover:text-primary transition-colors font-label-md text-label-md flex items-center gap-xs">
+            Skip setup <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+<!-- Progress Indicator -->
+<div class="absolute top-6xl w-full flex justify-center z-10">
+<div class="flex gap-sm">
+<div class="w-12 h-1 rounded-full bg-primary transition-all duration-300" id="prog-1"></div>
+<div class="w-12 h-1 rounded-full bg-surface-variant transition-all duration-300" id="prog-2"></div>
+<div class="w-12 h-1 rounded-full bg-surface-variant transition-all duration-300" id="prog-3"></div>
+<div class="w-12 h-1 rounded-full bg-surface-variant transition-all duration-300" id="prog-4"></div>
+<div class="w-12 h-1 rounded-full bg-surface-variant transition-all duration-300" id="prog-5"></div>
+<div class="w-12 h-1 rounded-full bg-surface-variant transition-all duration-300" id="prog-6"></div>
+</div>
+</div>
+<!-- Main Content Container -->
+<div class="w-full max-w-[480px] px-2xl z-10">
+<!-- Step 1: Target Role -->
+<div class="step-container active" id="step-1">
+<h1 class="font-headline-lg text-headline-lg text-center mb-md">What's your target role?</h1>
+<p class="text-on-surface-variant text-center font-body-md text-body-md mb-4xl">This helps us tailor the difficulty and system design depth.</p>
+<div class="flex flex-wrap gap-md justify-center">
+<button class="role-chip px-xl py-md rounded-full border border-outline-variant font-title-md text-title-md hover:bg-surface-container-low transition-colors" onclick="toggleChip(this)">SDE-1</button>
+<button class="role-chip px-xl py-md rounded-full border border-outline-variant font-title-md text-title-md hover:bg-surface-container-low transition-colors chip-active" onclick="toggleChip(this)">SDE-2</button>
+<button class="role-chip px-xl py-md rounded-full border border-outline-variant font-title-md text-title-md hover:bg-surface-container-low transition-colors" onclick="toggleChip(this)">Senior</button>
+<button class="role-chip px-xl py-md rounded-full border border-outline-variant font-title-md text-title-md hover:bg-surface-container-low transition-colors" onclick="toggleChip(this)">Staff</button>
+<button class="role-chip px-xl py-md rounded-full border border-outline-variant font-title-md text-title-md hover:bg-surface-container-low transition-colors" onclick="toggleChip(this)">EM</button>
+</div>
+</div>
+<!-- Step 2: Target Companies -->
+<div class="step-container" id="step-2">
+<h1 class="font-headline-lg text-headline-lg text-center mb-md">Target Companies</h1>
+<p class="text-on-surface-variant text-center font-body-md text-body-md mb-4xl">Select up to 5 to prioritize specific question patterns.</p>
+<div class="grid grid-cols-2 gap-md">
+<button class="company-card p-md rounded-lg border border-outline-variant flex items-center gap-md hover:bg-surface-container-low transition-colors company-active" onclick="toggleCompany(this)">
+<div class="w-8 h-8 bg-surface-variant rounded flex items-center justify-center">A</div>
+<span class="font-title-md text-title-md">Amazon</span>
+</button>
+<button class="company-card p-md rounded-lg border border-outline-variant flex items-center gap-md hover:bg-surface-container-low transition-colors" onclick="toggleCompany(this)">
+<div class="w-8 h-8 bg-surface-variant rounded flex items-center justify-center">G</div>
+<span class="font-title-md text-title-md">Google</span>
+</button>
+<button class="company-card p-md rounded-lg border border-outline-variant flex items-center gap-md hover:bg-surface-container-low transition-colors company-active" onclick="toggleCompany(this)">
+<div class="w-8 h-8 bg-surface-variant rounded flex items-center justify-center">M</div>
+<span class="font-title-md text-title-md">Meta</span>
+</button>
+<button class="company-card p-md rounded-lg border border-outline-variant flex items-center gap-md hover:bg-surface-container-low transition-colors" onclick="toggleCompany(this)">
+<div class="w-8 h-8 bg-surface-variant rounded flex items-center justify-center">M</div>
+<span class="font-title-md text-title-md">Microsoft</span>
+</button>
+<button class="company-card p-md rounded-lg border border-outline-variant flex items-center gap-md hover:bg-surface-container-low transition-colors" onclick="toggleCompany(this)">
+<div class="w-8 h-8 bg-surface-variant rounded flex items-center justify-center">A</div>
+<span class="font-title-md text-title-md">Apple</span>
+</button>
+<button class="company-card p-md rounded-lg border border-outline-variant flex items-center gap-md hover:bg-surface-container-low transition-colors" onclick="toggleCompany(this)">
+<div class="w-8 h-8 bg-surface-variant rounded flex items-center justify-center">N</div>
+<span class="font-title-md text-title-md">Netflix</span>
+</button>
+</div>
+</div>
+<!-- Step 3: Target Date -->
+<div class="step-container" id="step-3">
+<h1 class="font-headline-lg text-headline-lg text-center mb-md">When is your interview?</h1>
+<p class="text-on-surface-variant text-center font-body-md text-body-md mb-4xl">We'll pace your study plan accordingly.</p>
+<div class="bg-surface-container p-2xl rounded-xl border border-outline-subtle">
+<input class="w-full bg-surface-dim border border-outline-variant rounded-lg p-md text-on-surface font-title-md mb-xl focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary" type="date"/>
+<label class="flex items-center gap-md cursor-pointer">
+<input class="w-5 h-5 rounded border-outline-variant text-primary bg-surface-dim focus:ring-primary focus:ring-offset-surface" type="checkbox"/>
+<span class="font-body-md text-body-md text-on-surface-variant">No fixed date (Standard pacing)</span>
+</label>
+</div>
+</div>
+<!-- Step 4: Hours per day -->
+<div class="step-container" id="step-4">
+<h1 class="font-headline-lg text-headline-lg text-center mb-md">Daily Commitment</h1>
+<p class="text-on-surface-variant text-center font-body-md text-body-md mb-4xl">How much time can you dedicate daily?</p>
+<div class="bg-surface-container p-2xl rounded-xl border border-outline-subtle text-center">
+<div class="font-display-md text-display-md text-primary mb-xl" id="hours-display">2.0 hrs</div>
+<input class="w-full" max="6" min="0.5" oninput="document.getElementById('hours-display').innerText = this.value + ' hrs'" step="0.5" type="range" value="2"/>
+<div class="flex justify-between text-on-surface-variant font-label-sm text-label-sm mt-sm">
+<span>30 min</span>
+<span>6+ hrs</span>
+</div>
+</div>
+</div>
+<!-- Step 5: Starter Sheet -->
+<div class="step-container" id="step-5">
+<h1 class="font-headline-lg text-headline-lg text-center mb-md">Choose a Base Curriculum</h1>
+<p class="text-on-surface-variant text-center font-body-md text-body-md mb-4xl">Select a starting point. We'll adapt it to your pace.</p>
+<div class="flex flex-col gap-md">
+<div class="bg-surface-container p-xl rounded-xl border border-primary flex justify-between items-center cursor-pointer hover:bg-surface-container-high transition-colors">
+<div>
+<div class="flex items-center gap-sm mb-xs">
+<span class="font-title-md text-title-md text-on-surface">NeetCode 150</span>
+<span class="bg-primary/20 text-primary px-2 py-0.5 rounded font-label-caps text-label-caps">RECOMMENDED</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">150 Qs • Est. 12 weeks</div>
+</div>
+<span class="material-symbols-outlined text-primary">check_circle</span>
+</div>
+<div class="bg-surface-container p-xl rounded-xl border border-outline-variant flex justify-between items-center cursor-pointer hover:bg-surface-container-high transition-colors">
+<div>
+<div class="font-title-md text-title-md text-on-surface mb-xs">Striver A2Z</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">450 Qs • Est. 24 weeks</div>
+</div>
+<span class="material-symbols-outlined text-outline">radio_button_unchecked</span>
+</div>
+<div class="bg-surface-container p-xl rounded-xl border border-outline-variant flex justify-between items-center cursor-pointer hover:bg-surface-container-high transition-colors">
+<div>
+<div class="font-title-md text-title-md text-on-surface mb-xs">Blind 75</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">75 Qs • Est. 6 weeks</div>
+</div>
+<span class="material-symbols-outlined text-outline">radio_button_unchecked</span>
+</div>
+</div>
+</div>
+<!-- Step 6: Generating -->
+<div class="step-container text-center" id="step-6">
+<div class="flex justify-center mb-4xl mt-4xl">
+<div class="loading-ring"></div>
+</div>
+<h1 class="font-headline-lg text-headline-lg mb-md">Generating your roadmap...</h1>
+<p class="text-on-surface-variant font-body-md text-body-md" id="status-text">Analyzing role requirements...</p>
+</div>
+</div>
+<!-- Footer Controls -->
+<div class="absolute bottom-0 left-0 w-full p-3xl flex justify-center z-10" id="footer-controls">
+<div class="w-full max-w-[480px] flex justify-between">
+<button class="px-xl py-md rounded-lg font-label-md text-label-md text-secondary border border-outline hover:bg-surface-container-low transition-colors" id="btn-back" onclick="prevStep()" style="visibility: hidden;">
+                Back
+            </button>
+<button class="px-xl py-md rounded-lg font-label-md text-label-md bg-primary text-on-primary hover:scale-95 transition-transform" id="btn-continue" onclick="nextStep()">
+                Continue
+            </button>
+</div>
+</div>
+<script>
+        let currentStep = 1;
+        const totalSteps = 6;
+
+        function updateUI() {
+            // Update steps visibility
+            for(let i=1; i<=totalSteps; i++) {
+                document.getElementById(`step-${i}`).classList.remove('active');
+            }
+            document.getElementById(`step-${currentStep}`).classList.add('active');
+
+            // Update progress bar
+            for(let i=1; i<=totalSteps; i++) {
+                const prog = document.getElementById(`prog-${i}`);
+                if(i <= currentStep) {
+                    prog.classList.remove('bg-surface-variant');
+                    prog.classList.add('bg-primary');
+                } else {
+                    prog.classList.remove('bg-primary');
+                    prog.classList.add('bg-surface-variant');
+                }
+            }
+
+            // Update buttons
+            document.getElementById('btn-back').style.visibility = currentStep > 1 ? 'visible' : 'hidden';
+            
+            if(currentStep === totalSteps) {
+                document.getElementById('footer-controls').style.display = 'none';
+                startGenerationAnimation();
+            } else if (currentStep === 5) {
+                document.getElementById('btn-continue').innerText = 'Generate Roadmap';
+            } else {
+                document.getElementById('btn-continue').innerText = 'Continue';
+            }
+        }
+
+        function nextStep() {
+            if(currentStep < totalSteps) {
+                currentStep++;
+                updateUI();
+            }
+        }
+
+        function prevStep() {
+            if(currentStep > 1) {
+                currentStep--;
+                updateUI();
+            }
+        }
+
+        function toggleChip(element) {
+            document.querySelectorAll('.role-chip').forEach(el => {
+                el.classList.remove('chip-active');
+            });
+            element.classList.add('chip-active');
+        }
+
+        function toggleCompany(element) {
+            element.classList.toggle('company-active');
+        }
+
+        function startGenerationAnimation() {
+            const statuses = [
+                "Analyzing role requirements...",
+                "Mapping concepts to timeline...",
+                "Selecting optimal problem set...",
+                "Finalizing schedule..."
+            ];
+            let i = 0;
+            setInterval(() => {
+                i = (i + 1) % statuses.length;
+                document.getElementById('status-text').innerText = statuses[i];
+            }, 1500);
+        }
+    </script>
+</body></html>

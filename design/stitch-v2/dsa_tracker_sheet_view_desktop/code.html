@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>DSA Tracker - Striver A2Z</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-surface-variant": "#c9c4d8",
+                      "on-secondary-fixed-variant": "#004e5a",
+                      "on-primary-fixed": "#1c0062",
+                      "on-tertiary": "#003824",
+                      "error": "#ffb4ab",
+                      "primary-fixed": "#e6deff",
+                      "on-primary-container": "#2a0088",
+                      "inverse-on-surface": "#322f39",
+                      "inverse-surface": "#e6e0ed",
+                      "surface-bright": "#3a3842",
+                      "primary-container": "#947dff",
+                      "on-tertiary-container": "#00311f",
+                      "surface-variant": "#36333d",
+                      "on-error-container": "#ffdad6",
+                      "surface-dim": "#14121b",
+                      "on-primary": "#31009a",
+                      "on-secondary-fixed": "#001f25",
+                      "primary": "#cabeff",
+                      "primary-fixed-dim": "#cabeff",
+                      "surface-container-lowest": "#0f0d16",
+                      "on-tertiary-fixed-variant": "#005236",
+                      "surface-container-high": "#2b2932",
+                      "tertiary-container": "#00a572",
+                      "on-tertiary-fixed": "#002113",
+                      "error-container": "#93000a",
+                      "background": "#14121b",
+                      "tertiary": "#4edea3",
+                      "surface-tint": "#cabeff",
+                      "secondary-fixed-dim": "#2fd9f4",
+                      "outline": "#938ea1",
+                      "on-secondary-container": "#00515d",
+                      "secondary": "#5de6ff",
+                      "on-background": "#e6e0ed",
+                      "tertiary-fixed": "#6ffbbe",
+                      "on-secondary": "#00363e",
+                      "surface-container-highest": "#36333d",
+                      "surface": "#14121b",
+                      "secondary-container": "#00cbe6",
+                      "inverse-primary": "#603ce2",
+                      "on-surface": "#e6e0ed",
+                      "on-primary-fixed-variant": "#4816cb",
+                      "tertiary-fixed-dim": "#4edea3",
+                      "on-error": "#690005",
+                      "surface-container-low": "#1c1a24",
+                      "secondary-fixed": "#a2eeff",
+                      "outline-variant": "#484555",
+                      "surface-container": "#211e28",
+                      "difficulty-easy": "#4edea3",
+                      "difficulty-medium": "#ffb82e",
+                      "difficulty-hard": "#ff6b6b"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "4xl": "40px",
+                      "base": "4px",
+                      "xl": "20px",
+                      "6xl": "64px",
+                      "2xl": "24px",
+                      "3xl": "32px",
+                      "sm": "8px",
+                      "5xl": "48px",
+                      "xs": "4px",
+                      "lg": "16px",
+                      "md": "12px"
+              },
+              "fontFamily": {
+                      "body-sm": [
+                              "Inter"
+                      ],
+                      "title-md": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "Inter"
+                      ],
+                      "display-md": [
+                              "Inter"
+                      ],
+                      "label-sm": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ],
+                      "display-lg": [
+                              "Inter"
+                      ],
+                      "code-md": [
+                              "JetBrains Mono"
+                      ],
+                      "body-lg": [
+                              "Inter"
+                      ],
+                      "label-md": [
+                              "Inter"
+                      ],
+                      "title-lg": [
+                              "Inter"
+                      ],
+                      "label-caps": [
+                              "JetBrains Mono"
+                      ],
+                      "headline-md": [
+                              "Inter"
+                      ],
+                      "headline-sm": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "body-sm": [
+                              "14px",
+                              {
+                                      "lineHeight": "1.5",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "title-md": [
+                              "18px",
+                              {
+                                      "lineHeight": "1.5",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "headline-lg": [
+                              "36px",
+                              {
+                                      "lineHeight": "1.3",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "display-md": [
+                              "48px",
+                              {
+                                      "lineHeight": "1.1",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "label-sm": [
+                              "12px",
+                              {
+                                      "lineHeight": "1.5",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "body-md": [
+                              "15px",
+                              {
+                                      "lineHeight": "1.5",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "display-lg": [
+                              "60px",
+                              {
+                                      "lineHeight": "1.1",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "code-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "1.5",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-lg": [
+                              "16px",
+                              {
+                                      "lineHeight": "1.5",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "label-md": [
+                              "13px",
+                              {
+                                      "lineHeight": "1.5",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "title-lg": [
+                              "20px",
+                              {
+                                      "lineHeight": "1.5",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "label-caps": [
+                              "11px",
+                              {
+                                      "lineHeight": "1.5",
+                                      "letterSpacing": "0.06em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-md": [
+                              "30px",
+                              {
+                                      "lineHeight": "1.3",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-sm": [
+                              "24px",
+                              {
+                                      "lineHeight": "1.3",
+                                      "fontWeight": "600"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+<style>
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: #484555;
+            border-radius: 4px;
+        }
+        .progress-ring__circle {
+            transition: stroke-dashoffset 0.35s;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+      </style>
+</head>
+<body class="bg-background text-on-surface h-screen w-full overflow-hidden flex flex-col font-body-sm selection:bg-primary-container selection:text-on-primary-container">
+<!-- TopNavBar -->
+<nav class="fixed top-0 right-0 w-[calc(100%-260px)] h-16 bg-surface/80 dark:bg-surface/80 backdrop-blur-md z-50 border-b border-outline-variant flat no shadows flex items-center justify-between px-2xl">
+<div class="flex items-center">
+<!-- Left aligned search if specified -->
+<div class="relative flex items-center bg-surface-container-low rounded-lg border border-outline-subtle focus-within:border-secondary overflow-hidden w-64">
+<span aria-hidden="true" class="material-symbols-outlined text-on-surface-variant ml-md mr-sm text-lg" data-icon="search">search</span>
+<input class="bg-transparent text-on-surface w-full py-sm pr-md border-none focus:ring-0 font-body-sm placeholder:text-on-surface-variant outline-none" placeholder="Search sheet..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-md">
+<button class="flex items-center justify-center p-sm rounded-full hover:bg-surface-container-high transition-colors text-on-surface-variant hover:text-primary relative group">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="absolute top-1 right-1 w-2 h-2 bg-error rounded-full"></span>
+</button>
+<div class="h-8 w-px bg-outline-variant mx-sm"></div>
+<button class="flex items-center gap-sm px-lg py-sm rounded-lg bg-surface-container border border-outline hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-sm" data-icon="palette">palette</span>
+<span class="font-label-md text-secondary">Theme</span>
+</button>
+<button class="flex items-center gap-sm px-lg py-sm rounded-lg bg-primary text-on-primary hover:bg-primary-container transition-colors active:scale-98">
+<span class="material-symbols-outlined text-sm" data-icon="play_arrow">play_arrow</span>
+<span class="font-label-md">Start mock</span>
+</button>
+<button class="ml-sm rounded-full overflow-hidden border border-outline-variant hover:border-primary transition-colors focus:outline-none focus:ring-2 focus:ring-secondary focus:ring-offset-2 focus:ring-offset-surface">
+<img alt="User Avatar" class="w-8 h-8 object-cover" data-alt="A small circular avatar image showing a professional, modern developer workspace setup with sleek monitors and soft ambient lighting. The style is sharp, clean, and minimal, reflecting a high-end tech environment." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCZkMZ5rVXXPmewcsr0cMgJw4-eGtTbMaU77BvveQpMm9C07EU5ClqA6rdTNzYV40iZBU3kbAPYikjjNacV_eX6bvBHwbx6YHKqPXoTfqa9KaRAw908pGF2DyE7vXuvE-jByi4LPyyoONNDidUDlpBTeGoApEoYzHNf-HD8sVKh18NAgs2p8GXfiPvhF31OnDaE3PMLiJzEeqnmcOhAS38TCHlbqlZyngFqJFKneNTSUKTRtP7ndzSD-w"/>
+</button>
+</div>
+</nav>
+<!-- SideNavBar -->
+<aside class="fixed left-0 top-0 h-full w-[260px] bg-surface dark:bg-surface z-50 border-r border-outline-variant flat no shadows flex flex-col p-lg">
+<div class="flex items-center gap-md mb-2xl px-sm">
+<div class="w-10 h-10 rounded-lg bg-primary-container flex items-center justify-center text-on-primary-container font-headline-sm font-bold">
+                I
+            </div>
+<div class="flex flex-col">
+<h1 class="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight">InterviewPrepAI</h1>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Standard Account</span>
+</div>
+</div>
+<nav class="flex-1 flex flex-col gap-sm overflow-y-auto custom-scrollbar pr-sm">
+<a class="flex items-center gap-lg px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors duration-150 group" href="#">
+<span class="material-symbols-outlined text-lg group-hover:text-primary transition-colors" data-icon="dashboard">dashboard</span>
+<span class="font-body-md text-body-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-lg px-md py-sm rounded-lg text-primary font-bold bg-surface-container-low transition-colors duration-150 group relative" href="#">
+<div class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-primary rounded-r-full"></div>
+<span class="material-symbols-outlined text-lg" data-icon="analytics" data-weight="fill" style="font-variation-settings: 'FILL' 1;">analytics</span>
+<span class="font-body-md text-body-md">DSA Tracker</span>
+</a>
+<a class="flex items-center gap-lg px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors duration-150 group" href="#">
+<span class="material-symbols-outlined text-lg group-hover:text-primary transition-colors" data-icon="schema">schema</span>
+<span class="font-body-md text-body-md">System Design</span>
+</a>
+<a class="flex items-center gap-lg px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors duration-150 group" href="#">
+<span class="material-symbols-outlined text-lg group-hover:text-primary transition-colors" data-icon="psychology">psychology</span>
+<span class="font-body-md text-body-md">Mock Interview</span>
+</a>
+<a class="flex items-center gap-lg px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors duration-150 group" href="#">
+<span class="material-symbols-outlined text-lg group-hover:text-primary transition-colors" data-icon="alt_route">alt_route</span>
+<span class="font-body-md text-body-md">Roadmap</span>
+</a>
+<a class="flex items-center gap-lg px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors duration-150 group" href="#">
+<span class="material-symbols-outlined text-lg group-hover:text-primary transition-colors" data-icon="description">description</span>
+<span class="font-body-md text-body-md">Notes</span>
+</a>
+<a class="flex items-center gap-lg px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors duration-150 group" href="#">
+<span class="material-symbols-outlined text-lg group-hover:text-primary transition-colors" data-icon="business">business</span>
+<span class="font-body-md text-body-md">Companies</span>
+</a>
+<a class="flex items-center gap-lg px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors duration-150 group" href="#">
+<span class="material-symbols-outlined text-lg group-hover:text-primary transition-colors" data-icon="assessment">assessment</span>
+<span class="font-body-md text-body-md">Weekly Reports</span>
+</a>
+</nav>
+<div class="mt-auto pt-lg border-t border-outline-variant flex flex-col gap-sm">
+<!-- StreakFlame Widget -->
+<div class="mb-sm px-md py-sm bg-surface-container-highest rounded-lg border border-outline flex items-center justify-between">
+<div class="flex items-center gap-sm">
+<span class="material-symbols-outlined text-error" data-icon="local_fire_department" data-weight="fill" style="font-variation-settings: 'FILL' 1;">local_fire_department</span>
+<span class="font-label-md text-on-surface">12 Day Streak</span>
+</div>
+<div class="flex gap-xs">
+<div class="w-1 h-4 bg-error rounded-full"></div>
+<div class="w-1 h-4 bg-error rounded-full"></div>
+<div class="w-1 h-4 bg-error rounded-full"></div>
+<div class="w-1 h-4 bg-outline-variant rounded-full"></div>
+</div>
+</div>
+<a class="flex items-center gap-lg px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors duration-150 group" href="#">
+<span class="material-symbols-outlined text-lg group-hover:text-primary transition-colors" data-icon="local_fire_department">local_fire_department</span>
+<span class="font-body-md text-body-md">Streak</span>
+</a>
+<a class="flex items-center gap-lg px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors duration-150 group" href="#">
+<span class="material-symbols-outlined text-lg group-hover:text-primary transition-colors" data-icon="settings">settings</span>
+<span class="font-body-md text-body-md">Settings</span>
+</a>
+<a class="flex items-center gap-lg px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors duration-150 group" href="#">
+<span class="material-symbols-outlined text-lg group-hover:text-primary transition-colors" data-icon="help_outline">help_outline</span>
+<span class="font-body-md text-body-md">Support</span>
+</a>
+</div>
+</aside>
+<!-- Main Content Workspace -->
+<main class="ml-[260px] mt-16 flex-1 flex h-[calc(100vh-64px)] overflow-hidden bg-background">
+<!-- Left Pane: Tree View -->
+<section class="w-[300px] border-r border-outline-variant flex flex-col h-full bg-surface">
+<!-- Sheet Header -->
+<div class="p-xl border-b border-outline-variant bg-surface-container-lowest">
+<h2 class="font-title-lg text-title-lg text-on-surface mb-md">Striver A2Z</h2>
+<!-- Progress Ring & Stats -->
+<div class="flex items-center gap-lg bg-surface-container p-md rounded-lg border border-outline">
+<div class="relative w-12 h-12">
+<svg class="w-12 h-12" viewbox="0 0 48 48">
+<circle class="text-outline-variant stroke-current" cx="24" cy="24" fill="transparent" r="20" stroke-width="4"></circle>
+<circle class="text-primary stroke-current progress-ring__circle" cx="24" cy="24" fill="transparent" r="20" stroke-dasharray="125.6" stroke-dashoffset="101.6" stroke-linecap="round" stroke-width="4"></circle>
+</svg>
+<div class="absolute inset-0 flex items-center justify-center font-label-sm text-on-surface">19%</div>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-on-surface">Progress</span>
+<span class="font-body-sm text-on-surface-variant"><strong class="text-primary font-bold">87</strong> / 455 solved</span>
+</div>
+</div>
+</div>
+<!-- Tree View Navigation -->
+<div class="flex-1 overflow-y-auto custom-scrollbar p-md">
+<!-- Step 1 -->
+<div class="mb-sm">
+<button class="w-full flex items-center justify-between p-sm rounded hover:bg-surface-container-low transition-colors text-left group">
+<div class="flex items-center gap-sm">
+<span class="material-symbols-outlined text-sm text-on-surface-variant transition-transform group-active:scale-95" data-icon="keyboard_arrow_down">keyboard_arrow_down</span>
+<span class="font-label-md text-on-surface">Step 1: Learn the basics</span>
+</div>
+<span class="font-label-caps text-on-surface-variant bg-surface-container px-xs py-[2px] rounded text-[10px]">32/32</span>
+</button>
+<!-- Nested Lessons (Collapsed visually for mockup purposes, or show one expanded) -->
+</div>
+<!-- Step 2 -->
+<div class="mb-sm">
+<button class="w-full flex items-center justify-between p-sm rounded hover:bg-surface-container-low transition-colors text-left group">
+<div class="flex items-center gap-sm">
+<span class="material-symbols-outlined text-sm text-on-surface-variant transition-transform group-active:scale-95" data-icon="keyboard_arrow_down">keyboard_arrow_down</span>
+<span class="font-label-md text-on-surface">Step 2: Learn Important Sorting Techniques</span>
+</div>
+<span class="font-label-caps text-on-surface-variant bg-surface-container px-xs py-[2px] rounded text-[10px]">7/7</span>
+</button>
+</div>
+<!-- Step 3 (Expanded) -->
+<div class="mb-sm">
+<button class="w-full flex items-center justify-between p-sm rounded hover:bg-surface-container-low transition-colors text-left group">
+<div class="flex items-center gap-sm">
+<span class="material-symbols-outlined text-sm text-primary transition-transform group-active:scale-95" data-icon="keyboard_arrow_down">keyboard_arrow_down</span>
+<span class="font-label-md text-primary font-bold">Step 3: Solve Problems on Arrays</span>
+</div>
+<span class="font-label-caps text-on-surface-variant bg-surface-container px-xs py-[2px] rounded text-[10px]">12/40</span>
+</button>
+<!-- Lesson Tree -->
+<div class="ml-lg border-l border-outline-variant pl-sm mt-xs flex flex-col gap-xs">
+<button class="w-full text-left p-sm rounded hover:bg-surface-container-low font-body-sm text-on-surface-variant flex justify-between items-center group">
+<span class="truncate">Easy Problems</span>
+<span class="material-symbols-outlined text-xs opacity-0 group-hover:opacity-100 transition-opacity" data-icon="arrow_forward">arrow_forward</span>
+</button>
+<!-- Selected Lesson -->
+<button class="w-full text-left p-sm rounded bg-surface-container-high border-l-4 border-primary font-body-sm text-on-surface flex flex-col gap-1 shadow-[0px_8px_24px_rgba(0,0,0,0.4)] transition-all">
+<div class="flex justify-between items-center w-full">
+<span class="font-medium">Medium Problems</span>
+<span class="material-symbols-outlined text-xs text-primary" data-icon="arrow_forward">arrow_forward</span>
+</div>
+<div class="w-full bg-surface-container-lowest rounded-full h-1 mt-1">
+<div class="bg-primary h-1 rounded-full" style="width: 40%"></div>
+</div>
+</button>
+<button class="w-full text-left p-sm rounded hover:bg-surface-container-low font-body-sm text-on-surface-variant flex justify-between items-center group">
+<span class="truncate">Hard Problems</span>
+<span class="material-symbols-outlined text-xs opacity-0 group-hover:opacity-100 transition-opacity" data-icon="arrow_forward">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Right Pane: List & Details Workspace -->
+<section class="flex-1 flex flex-col h-full bg-background relative overflow-hidden">
+<!-- Lesson Header Toolbar -->
+<header class="h-20 border-b border-outline-variant bg-surface-container-lowest flex items-center justify-between px-2xl shrink-0">
+<div class="flex flex-col gap-xs">
+<div class="flex items-center gap-sm">
+<span class="font-label-caps text-primary bg-primary/10 px-sm py-xs rounded">STEP 3.2</span>
+<h2 class="font-title-lg text-title-lg text-on-surface">Medium Problems</h2>
+</div>
+<p class="font-body-sm text-on-surface-variant">Master intermediate array manipulation, two pointers, and sliding window.</p>
+</div>
+<div class="flex items-center gap-md">
+<!-- Filter Chips -->
+<div class="flex gap-sm">
+<button class="px-md py-xs rounded-full border border-primary text-primary font-label-sm bg-primary/5 hover:bg-primary/10 transition-colors">All</button>
+<button class="px-md py-xs rounded-full border border-outline text-on-surface-variant font-label-sm hover:border-on-surface transition-colors">Unsolved</button>
+<button class="px-md py-xs rounded-full border border-outline text-on-surface-variant font-label-sm hover:border-on-surface transition-colors flex items-center gap-xs">
+<span class="material-symbols-outlined text-xs" data-icon="filter_list">filter_list</span>
+                            Tags
+                        </button>
+</div>
+<div class="w-px h-6 bg-outline-variant"></div>
+<!-- Sort -->
+<button class="flex items-center gap-xs text-on-surface-variant hover:text-on-surface transition-colors font-label-sm">
+<span class="material-symbols-outlined text-sm" data-icon="sort">sort</span>
+                        Difficulty
+                    </button>
+</div>
+</header>
+<!-- Main Scrollable Area -->
+<div class="flex-1 overflow-y-auto custom-scrollbar flex">
+<!-- Table / List Area -->
+<div class="flex-1 flex flex-col p-xl gap-sm min-w-[600px]">
+<!-- Headers -->
+<div class="grid grid-cols-[auto_1fr_auto_auto_auto_auto_auto] gap-md items-center px-lg py-sm border-b border-outline-variant mb-sm font-label-caps text-on-surface-variant">
+<div class="w-8">Stat</div>
+<div>Problem</div>
+<div class="w-24 text-center">Difficulty</div>
+<div class="w-20 text-center">Links</div>
+<div class="w-24 text-center">Confidence</div>
+<div class="w-24 text-right">Last Attempt</div>
+<div class="w-8"></div>
+</div>
+<!-- Row 1: Solved (Expanded State Mock) -->
+<div class="bg-surface-container border border-outline rounded-lg flex flex-col transition-all overflow-hidden relative shadow-[0px_8px_24px_rgba(0,0,0,0.4)]">
+<!-- Visible Row -->
+<div class="grid grid-cols-[auto_1fr_auto_auto_auto_auto_auto] gap-md items-center p-lg cursor-pointer hover:bg-surface-container-high transition-colors">
+<!-- Custom Checkbox (Violet Check) -->
+<div class="w-8 flex justify-center">
+<div class="w-5 h-5 rounded-md border-2 border-primary bg-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-on-primary text-[14px] font-bold" data-icon="check">check</span>
+</div>
+</div>
+<!-- Title & Tags -->
+<div class="flex flex-col gap-xs">
+<span class="font-title-md text-on-surface font-medium">1. Two Sum</span>
+<div class="flex gap-xs">
+<span class="font-label-caps text-on-surface-variant bg-surface-variant px-2 py-[2px] rounded">Hash Table</span>
+<span class="font-label-caps text-on-surface-variant bg-surface-variant px-2 py-[2px] rounded">Array</span>
+</div>
+</div>
+<!-- Difficulty -->
+<div class="w-24 flex justify-center">
+<span class="font-label-caps text-[#4edea3] bg-[#4edea3]/10 px-md py-[4px] rounded-full border border-[#4edea3]/20">EASY</span>
+</div>
+<!-- Links -->
+<div class="w-20 flex justify-center gap-xs">
+<a class="w-6 h-6 rounded bg-surface-variant flex items-center justify-center hover:bg-surface-bright transition-colors text-on-surface" href="#" title="LeetCode">
+<span class="font-code-md text-xs">LC</span>
+</a>
+<a class="w-6 h-6 rounded bg-surface-variant flex items-center justify-center hover:bg-surface-bright transition-colors text-on-surface" href="#" title="GeeksforGeeks">
+<span class="font-code-md text-xs">Gf</span>
+</a>
+</div>
+<!-- Confidence -->
+<div class="w-24 flex justify-center gap-[2px] text-primary">
+<span class="material-symbols-outlined text-sm" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-sm" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-sm" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-sm" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-sm text-outline-variant" data-icon="star">star</span>
+</div>
+<!-- Date -->
+<div class="w-24 text-right font-label-sm text-on-surface-variant">
+                                Today
+                            </div>
+<!-- Actions -->
+<div class="w-8 flex justify-center">
+<button class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors">
+<span class="material-symbols-outlined text-lg" data-icon="more_vert">more_vert</span>
+</button>
+</div>
+</div>
+<!-- EXPANDED DRAWER / EDITOR -->
+<div class="border-t border-outline p-lg bg-surface flex flex-col gap-lg">
+<!-- Editor Header -->
+<div class="flex items-center justify-between">
+<h3 class="font-label-md text-secondary flex items-center gap-sm">
+<span class="material-symbols-outlined text-sm" data-icon="edit_note">edit_note</span>
+                                    Resolution Notes
+                                </h3>
+<div class="flex items-center gap-sm">
+<button class="font-label-sm text-on-surface-variant hover:text-on-surface transition-colors flex items-center gap-xs px-sm py-xs rounded hover:bg-surface-variant">
+<span class="material-symbols-outlined text-xs" data-icon="history">history</span>
+                                        History
+                                    </button>
+</div>
+</div>
+<!-- Layout Grid for Drawer -->
+<div class="grid grid-cols-[1fr_300px] gap-lg">
+<!-- Code & Approach -->
+<div class="flex flex-col gap-md">
+<div class="flex flex-col gap-xs">
+<label class="font-label-caps text-on-surface-variant">Approach Summary</label>
+<textarea class="w-full bg-surface-container-low border border-outline-subtle focus:border-secondary rounded-lg p-md font-body-sm text-on-surface outline-none resize-none h-20 placeholder:text-outline-variant transition-colors custom-scrollbar" placeholder="Describe your thought process...">Use a hash map to store the value and its index as we iterate. For each element, check if target - current_val exists in the map. This gives O(N) time and O(N) space.</textarea>
+</div>
+<!-- Code Block Mockup (Monaco style) -->
+<div class="flex flex-col gap-xs">
+<div class="flex items-center justify-between">
+<label class="font-label-caps text-on-surface-variant">Implementation</label>
+<select class="bg-surface-container border border-outline-subtle rounded px-sm py-xs font-code-md text-xs text-on-surface outline-none">
+<option>Python 3</option>
+<option>C++</option>
+<option>Java</option>
+</select>
+</div>
+<div class="w-full bg-[#1e1e1e] border border-outline-variant rounded-lg overflow-hidden font-code-md text-sm">
+<div class="bg-[#2d2d2d] flex px-md py-xs border-b border-[#404040]">
+<span class="text-[#858585] text-xs">solution.py</span>
+</div>
+<pre class="p-md text-[#d4d4d4] overflow-x-auto custom-scrollbar"><code><span class="text-[#569cd6]">class</span> <span class="text-[#4ec9b0]">Solution</span>:
+    <span class="text-[#569cd6]">def</span> <span class="text-[#dcdcaa]">twoSum</span>(self, nums: List[<span class="text-[#4ec9b0]">int</span>], target: <span class="text-[#4ec9b0]">int</span>) -&gt; List[<span class="text-[#4ec9b0]">int</span>]:
+        numMap = {}
+        <span class="text-[#c586c0]">for</span> i, n <span class="text-[#c586c0]">in</span> <span class="text-[#dcdcaa]">enumerate</span>(nums):
+            diff = target - n
+            <span class="text-[#c586c0]">if</span> diff <span class="text-[#c586c0]">in</span> numMap:
+                <span class="text-[#c586c0]">return</span> [numMap[diff], i]
+            numMap[n] = i
+        <span class="text-[#c586c0]">return</span> []</code></pre>
+</div>
+</div>
+</div>
+<!-- Meta & Complexity -->
+<div class="flex flex-col gap-md border-l border-outline-variant pl-lg">
+<div class="flex flex-col gap-xs">
+<label class="font-label-caps text-on-surface-variant">Time Complexity</label>
+<input class="w-full bg-surface-container-low border border-outline-subtle focus:border-secondary rounded-lg px-md py-sm font-code-md text-on-surface outline-none transition-colors" type="text" value="O(N)"/>
+</div>
+<div class="flex flex-col gap-xs">
+<label class="font-label-caps text-on-surface-variant">Space Complexity</label>
+<input class="w-full bg-surface-container-low border border-outline-subtle focus:border-secondary rounded-lg px-md py-sm font-code-md text-on-surface outline-none transition-colors" type="text" value="O(N)"/>
+</div>
+<div class="flex flex-col gap-xs mt-auto pt-md border-t border-outline-variant">
+<label class="font-label-caps text-on-surface-variant mb-xs">Review Schedule</label>
+<div class="flex gap-sm">
+<button class="flex-1 py-xs rounded bg-surface-variant text-on-surface-variant font-label-sm border border-outline-subtle hover:border-outline">1d</button>
+<button class="flex-1 py-xs rounded bg-primary-container text-on-primary-container font-label-sm border border-primary font-medium">3d</button>
+<button class="flex-1 py-xs rounded bg-surface-variant text-on-surface-variant font-label-sm border border-outline-subtle hover:border-outline">1w</button>
+</div>
+</div>
+<button class="w-full mt-sm py-sm rounded-lg bg-primary text-on-primary font-label-md hover:bg-primary-hover active:scale-98 transition-all flex items-center justify-center gap-xs">
+<span class="material-symbols-outlined text-sm" data-icon="save">save</span>
+                                        Save Note
+                                    </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Row 2: Attempted (Half filled) -->
+<div class="bg-surface rounded-lg flex flex-col transition-all border border-transparent hover:border-outline-subtle hover:bg-surface-container-low">
+<div class="grid grid-cols-[auto_1fr_auto_auto_auto_auto_auto] gap-md items-center p-lg cursor-pointer">
+<!-- Custom Checkbox (Half filled) -->
+<div class="w-8 flex justify-center">
+<div class="w-5 h-5 rounded-md border-2 border-[#ffb82e] flex items-center justify-center relative overflow-hidden">
+<div class="absolute inset-0 bg-[#ffb82e]/20"></div>
+<div class="w-full h-1/2 bg-[#ffb82e] absolute bottom-0"></div>
+</div>
+</div>
+<!-- Title & Tags -->
+<div class="flex flex-col gap-xs">
+<span class="font-body-md text-on-surface">2. Sort Colors</span>
+<div class="flex gap-xs">
+<span class="font-label-caps text-on-surface-variant bg-surface-variant px-2 py-[2px] rounded">Two Pointers</span>
+<span class="font-label-caps text-on-surface-variant bg-surface-variant px-2 py-[2px] rounded">Sorting</span>
+</div>
+</div>
+<!-- Difficulty -->
+<div class="w-24 flex justify-center">
+<span class="font-label-caps text-[#ffb82e] bg-[#ffb82e]/10 px-md py-[4px] rounded-full border border-[#ffb82e]/20">MEDIUM</span>
+</div>
+<!-- Links -->
+<div class="w-20 flex justify-center gap-xs">
+<a class="w-6 h-6 rounded bg-surface-variant flex items-center justify-center hover:bg-surface-bright transition-colors text-on-surface" href="#" title="LeetCode">
+<span class="font-code-md text-xs">LC</span>
+</a>
+</div>
+<!-- Confidence -->
+<div class="w-24 flex justify-center gap-[2px] text-primary opacity-50">
+<span class="material-symbols-outlined text-sm" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-sm" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-sm text-outline-variant" data-icon="star">star</span>
+<span class="material-symbols-outlined text-sm text-outline-variant" data-icon="star">star</span>
+<span class="material-symbols-outlined text-sm text-outline-variant" data-icon="star">star</span>
+</div>
+<!-- Date -->
+<div class="w-24 text-right font-label-sm text-on-surface-variant">
+                                2d ago
+                            </div>
+<!-- Actions -->
+<div class="w-8 flex justify-center">
+<button class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors">
+<span class="material-symbols-outlined text-lg" data-icon="more_vert">more_vert</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Row 3: Empty (Unsolved) -->
+<div class="bg-surface rounded-lg flex flex-col transition-all border border-transparent hover:border-outline-subtle hover:bg-surface-container-low">
+<div class="grid grid-cols-[auto_1fr_auto_auto_auto_auto_auto] gap-md items-center p-lg cursor-pointer">
+<!-- Custom Checkbox (Empty) -->
+<div class="w-8 flex justify-center">
+<div class="w-5 h-5 rounded-md border-2 border-outline-variant hover:border-primary transition-colors flex items-center justify-center">
+</div>
+</div>
+<!-- Title & Tags -->
+<div class="flex flex-col gap-xs">
+<span class="font-body-md text-on-surface">3. Majority Element (&gt;N/2 times)</span>
+<div class="flex gap-xs">
+<span class="font-label-caps text-on-surface-variant bg-surface-variant px-2 py-[2px] rounded">Array</span>
+<span class="font-label-caps text-on-surface-variant bg-surface-variant px-2 py-[2px] rounded">Counting</span>
+</div>
+</div>
+<!-- Difficulty -->
+<div class="w-24 flex justify-center">
+<span class="font-label-caps text-[#4edea3] bg-[#4edea3]/10 px-md py-[4px] rounded-full border border-[#4edea3]/20">EASY</span>
+</div>
+<!-- Links -->
+<div class="w-20 flex justify-center gap-xs">
+<a class="w-6 h-6 rounded bg-surface-variant flex items-center justify-center hover:bg-surface-bright transition-colors text-on-surface" href="#" title="LeetCode">
+<span class="font-code-md text-xs">LC</span>
+</a>
+<a class="w-6 h-6 rounded bg-surface-variant flex items-center justify-center hover:bg-surface-bright transition-colors text-on-surface" href="#" title="GeeksforGeeks">
+<span class="font-code-md text-xs">Gf</span>
+</a>
+</div>
+<!-- Confidence -->
+<div class="w-24 flex justify-center gap-[2px] text-outline-variant">
+<span class="material-symbols-outlined text-sm" data-icon="star">star</span>
+<span class="material-symbols-outlined text-sm" data-icon="star">star</span>
+<span class="material-symbols-outlined text-sm" data-icon="star">star</span>
+<span class="material-symbols-outlined text-sm" data-icon="star">star</span>
+<span class="material-symbols-outlined text-sm" data-icon="star">star</span>
+</div>
+<!-- Date -->
+<div class="w-24 text-right font-label-sm text-outline-variant">
+                                --
+                            </div>
+<!-- Actions -->
+<div class="w-8 flex justify-center">
+<button class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors">
+<span class="material-symbols-outlined text-lg" data-icon="more_vert">more_vert</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Row 4: Review Needed (Orange dot marker) -->
+<div class="bg-surface rounded-lg flex flex-col transition-all border border-transparent hover:border-outline-subtle hover:bg-surface-container-low relative">
+<div class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-error rounded-r-full"></div>
+<div class="grid grid-cols-[auto_1fr_auto_auto_auto_auto_auto] gap-md items-center p-lg cursor-pointer">
+<!-- Custom Checkbox (Violet Check) -->
+<div class="w-8 flex justify-center relative">
+<div class="w-5 h-5 rounded-md border-2 border-primary bg-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-on-primary text-[14px] font-bold" data-icon="check">check</span>
+</div>
+<!-- Marker -->
+<div class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-error rounded-full border-2 border-surface"></div>
+</div>
+<!-- Title & Tags -->
+<div class="flex flex-col gap-xs">
+<span class="font-body-md text-on-surface">4. Kadane's Algorithm</span>
+<div class="flex gap-xs">
+<span class="font-label-caps text-on-surface-variant bg-surface-variant px-2 py-[2px] rounded">Dynamic Programming</span>
+</div>
+</div>
+<!-- Difficulty -->
+<div class="w-24 flex justify-center">
+<span class="font-label-caps text-[#ffb82e] bg-[#ffb82e]/10 px-md py-[4px] rounded-full border border-[#ffb82e]/20">MEDIUM</span>
+</div>
+<!-- Links -->
+<div class="w-20 flex justify-center gap-xs">
+<a class="w-6 h-6 rounded bg-surface-variant flex items-center justify-center hover:bg-surface-bright transition-colors text-on-surface" href="#" title="LeetCode">
+<span class="font-code-md text-xs">LC</span>
+</a>
+</div>
+<!-- Confidence -->
+<div class="w-24 flex justify-center gap-[2px] text-primary">
+<span class="material-symbols-outlined text-sm" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-sm" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-sm text-outline-variant" data-icon="star">star</span>
+<span class="material-symbols-outlined text-sm text-outline-variant" data-icon="star">star</span>
+<span class="material-symbols-outlined text-sm text-outline-variant" data-icon="star">star</span>
+</div>
+<!-- Date -->
+<div class="w-24 text-right font-label-sm text-error">
+                                7d ago
+                            </div>
+<!-- Actions -->
+<div class="w-8 flex justify-center">
+<button class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors">
+<span class="material-symbols-outlined text-lg" data-icon="more_vert">more_vert</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Optional Gradient overlay for deep scroll indication -->
+<div class="absolute bottom-0 left-0 w-full h-12 bg-gradient-to-t from-background to-transparent pointer-events-none"></div>
+</section>
+</main>
+</body></html>

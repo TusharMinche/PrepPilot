@@ -1,0 +1,166 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens — source of truth is design/DESIGN.md (Stitch pack, corrective pass v3).
+ * Dark theme is the primary experience. Light theme values are swapped under [data-theme="light"]
+ * (next-themes writes this attribute on <html>).
+ */
+:root {
+  /* Surfaces (dark) */
+  --background: #14121b;
+  --surface: #14121b;
+  --surface-container-lowest: #0f0d16;
+  --surface-container-low: #1c1a24;
+  --surface-container: #201e28;
+  --surface-container-high: #2b2933;
+  --surface-container-highest: #36333e;
+
+  /* Outlines */
+  --outline-subtle: #2a2735;
+  --outline: #484555;
+  --outline-strong: #938ea1;
+
+  /* Text */
+  --on-surface: #e6e0ee;
+  --on-surface-variant: #c9c4d8;
+  --on-surface-muted: #8b8698;
+
+  /* Primary — electric violet */
+  --primary: #7c5cff;
+  --primary-hover: #8e72ff;
+  --primary-pressed: #6b4ae6;
+  --on-primary: #ffffff;
+  --primary-container: #2a1f5c;
+  --on-primary-container: #cabeff;
+
+  /* Secondary — cyan (focus + info status only) */
+  --secondary: #22d3ee;
+  --on-secondary: #00232a;
+  --secondary-container: #003b47;
+  --on-secondary-container: #5de6ff;
+
+  /* Semantic */
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+
+  /* Difficulty */
+  --difficulty-easy: #10b981;
+  --difficulty-easy-bg: color-mix(in oklab, var(--difficulty-easy) 12%, transparent);
+  --difficulty-medium: #f59e0b;
+  --difficulty-medium-bg: color-mix(in oklab, var(--difficulty-medium) 12%, transparent);
+  --difficulty-hard: #ef4444;
+  --difficulty-hard-bg: color-mix(in oklab, var(--difficulty-hard) 12%, transparent);
+
+  /* Focus ring */
+  --focus-ring: #22d3ee;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+}
+
+[data-theme="light"] {
+  --background: #fafafa;
+  --surface: #ffffff;
+  --surface-container-lowest: #f4f4f6;
+  --surface-container-low: #f4f4f6;
+  --surface-container: #f4f4f6;
+  --surface-container-high: #ededf1;
+  --surface-container-highest: #e5e5ea;
+  --outline-subtle: #e5e5ea;
+  --outline: #d1d1d6;
+  --outline-strong: #8e8e93;
+  --on-surface: #0a0a0b;
+  --on-surface-variant: #52525b;
+  --on-surface-muted: #8e8e93;
+  --primary-container: #ede7ff;
+  --on-primary-container: #3b1f9e;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-lowest: var(--surface-container-lowest);
+  --color-surface-low: var(--surface-container-low);
+  --color-surface-container: var(--surface-container);
+  --color-surface-high: var(--surface-container-high);
+  --color-surface-highest: var(--surface-container-highest);
+
+  --color-outline-subtle: var(--outline-subtle);
+  --color-outline: var(--outline);
+  --color-outline-strong: var(--outline-strong);
+
+  --color-fg: var(--on-surface);
+  --color-fg-variant: var(--on-surface-variant);
+  --color-fg-muted: var(--on-surface-muted);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-pressed: var(--primary-pressed);
+  --color-on-primary: var(--on-primary);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary-container: var(--on-primary-container);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-container: var(--secondary-container);
+  --color-on-secondary-container: var(--on-secondary-container);
+
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+
+  --color-difficulty-easy: var(--difficulty-easy);
+  --color-difficulty-easy-bg: var(--difficulty-easy-bg);
+  --color-difficulty-medium: var(--difficulty-medium);
+  --color-difficulty-medium-bg: var(--difficulty-medium-bg);
+  --color-difficulty-hard: var(--difficulty-hard);
+  --color-difficulty-hard-bg: var(--difficulty-hard-bg);
+
+  --color-focus-ring: var(--focus-ring);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-jetbrains-mono);
+}
+
+@layer base {
+  html,
+  body {
+    background: var(--background);
+    color: var(--on-surface);
+  }
+
+  body {
+    font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Every interactive element gets a visible focus ring via focus-visible. */
+  *:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+    border-radius: inherit;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 40%, transparent);
+    color: var(--on-surface);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,34 @@
+import { z } from "zod";
+
+/**
+ * Runtime environment validation. Fails fast at boot if a required var is missing.
+ * Import `env` from here, never `process.env` directly.
+ */
+const schema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+
+  // Database
+  DATABASE_URL: z.string().url(),
+
+  // Clerk
+  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().min(1),
+  CLERK_SECRET_KEY: z.string().min(1),
+  NEXT_PUBLIC_CLERK_SIGN_IN_URL: z.string().default("/sign-in"),
+  NEXT_PUBLIC_CLERK_SIGN_UP_URL: z.string().default("/sign-up"),
+
+  // AI (optional at boot; enforced where used)
+  ANTHROPIC_API_KEY: z.string().optional(),
+  OPENAI_API_KEY: z.string().optional(),
+});
+
+const parsed = schema.safeParse(process.env);
+
+if (!parsed.success) {
+  console.error(
+    "❌ Invalid environment variables:\n",
+    JSON.stringify(parsed.error.flatten().fieldErrors, null, 2),
+  );
+  throw new Error("Invalid environment. See .env.example.");
+}
+
+export const env = parsed.data;
