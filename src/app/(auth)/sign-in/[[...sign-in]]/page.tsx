@@ -11,7 +11,7 @@ export default function Page() {
         }}
       />
       <div className="relative">
-        <SignIn />
+        <SignIn fallbackRedirectUrl="/dashboard" signUpUrl="/sign-up" />
       </div>
     </div>
   );

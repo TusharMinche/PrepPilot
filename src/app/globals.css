@@ -59,6 +59,17 @@
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
+
+  /* Easing — Emil's strong custom curves. Built-in ease-out is too soft to feel intentional. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Motion timings (Emil: keep UI under 300ms) */
+  --dur-press: 100ms;
+  --dur-hover: 160ms;
+  --dur-enter: 200ms;
+  --dur-modal: 260ms;
 }
 
 [data-theme="light"] {
@@ -141,11 +152,23 @@
     text-rendering: optimizeLegibility;
   }
 
-  /* Every interactive element gets a visible focus ring via focus-visible. */
+  /* Every interactive element gets a visible focus ring via focus-visible.
+     The transition on outline-offset gives the ring a subtle "reach out"
+     as focus lands — a small acknowledgement without being distracting. */
   *:focus-visible {
     outline: 2px solid var(--focus-ring);
-    outline-offset: 2px;
+    outline-offset: 3px;
     border-radius: inherit;
+    transition: outline-offset 160ms var(--ease-out);
+  }
+
+  /* Display type needs tighter tracking as it grows. Apple: fixed
+     letter-spacing is wrong somewhere; tighten large text explicitly. */
+  h1 {
+    letter-spacing: -0.03em;
+  }
+  h2 {
+    letter-spacing: -0.02em;
   }
 
   ::selection {
@@ -154,6 +177,8 @@
   }
 }
 
+/* Reduced motion — keep opacity/color for comprehension, kill movement.
+   Apple: reduced motion isn't zero motion, just a gentler equivalent. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -162,5 +187,20 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Reduced transparency — make translucent chrome frostier/solid. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--surface) !important;
+    backdrop-filter: none !important;
+  }
+}
+
+/* Hover states only fire on real hover devices; touch would false-trigger. */
+@media (hover: hover) and (pointer: fine) {
+  .hoverable:hover {
+    background: var(--surface-container-high);
   }
 }

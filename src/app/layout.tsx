@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
-import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/theme-provider";
+import { Toaster } from "@/components/toaster";
 import { TRPCReactProvider } from "@/trpc/react";
 import "./globals.css";
 
@@ -35,12 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <body className="min-h-full">
           <ThemeProvider>
             <TRPCReactProvider>{children}</TRPCReactProvider>
-            <Toaster
-              theme="dark"
-              richColors
-              closeButton
-              position="bottom-right"
-            />
+            <Toaster />
           </ThemeProvider>
         </body>
       </html>
