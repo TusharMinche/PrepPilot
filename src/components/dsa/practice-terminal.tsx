@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import CodeMirror, {
   keymap,
   Prec,
@@ -13,7 +14,7 @@ import { java } from "@codemirror/lang-java";
 import { javascript } from "@codemirror/lang-javascript";
 import { go } from "@codemirror/lang-go";
 import { useTheme } from "next-themes";
-import { Loader2, Play, Save } from "lucide-react";
+import { Loader2, Maximize2, Play, Save } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { api } from "@/trpc/react";
@@ -69,6 +70,9 @@ export function PracticeTerminal({
   q,
   lessonId,
   sheetId,
+  // Shown in the drawer (opens the fullscreen page); hidden on the fullscreen
+  // page itself, where it would just reload the same route.
+  showFullscreen = true,
 }: {
   q: {
     question_id: string;
@@ -78,6 +82,7 @@ export function PracticeTerminal({
   };
   lessonId: string;
   sheetId: string;
+  showFullscreen?: boolean;
 }) {
   const [code, setCode] = useState(q.code_snippet ?? "");
   const [stdin, setStdin] = useState(q.stdin ?? "");
@@ -87,10 +92,15 @@ export function PracticeTerminal({
   const [result, setResult] = useState<RunResult | null>(null);
   const [saveFlash, setSaveFlash] = useState(false);
   const [isMac, setIsMac] = useState(false);
-  // Detect platform after mount so SSR and first client render agree (both
-  // start on the Ctrl fallback) — avoids a hydration mismatch on the kbd hint.
+  const [mounted, setMounted] = useState(false);
+  // Resolve platform + theme only after mount so SSR and the first client
+  // render agree — both start on the Ctrl fallback and the light editor theme.
+  // Avoids hydration mismatches on the kbd hint and CodeMirror's theme class
+  // (this component is now SSR'd on the fullscreen practice page).
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setIsMac(isMacPlatform()), []);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => setMounted(true), []);
 
   const { resolvedTheme } = useTheme();
   const utils = api.useUtils();
@@ -188,7 +198,9 @@ export function PracticeTerminal({
     [language, doRun],
   );
 
-  const editorTheme = resolvedTheme === "dark" ? oneDark : "light";
+  // Until mounted, force the light theme (matches SSR) so hydration agrees;
+  // then follow the real resolved theme.
+  const editorTheme = mounted && resolvedTheme === "dark" ? oneDark : "light";
   const kbd = isMac ? "⌘⏎" : "Ctrl⏎";
 
   return (
@@ -209,6 +221,16 @@ export function PracticeTerminal({
         </select>
 
         <div className="ml-auto flex items-center gap-2">
+          {showFullscreen && (
+            <Link
+              href={`/dsa/practice/${q.question_id}`}
+              title="Open in fullscreen"
+              aria-label="Open in fullscreen"
+              className="grid h-8 w-8 place-items-center rounded-md border border-outline-subtle bg-surface-container text-fg-variant [transition:color_var(--dur-hover)_var(--ease-out),background-color_var(--dur-hover)_var(--ease-out),transform_var(--dur-press)_var(--ease-out)] hover:bg-surface-container-high hover:text-fg active:scale-[0.97]"
+            >
+              <Maximize2 className="h-3.5 w-3.5" strokeWidth={2} />
+            </Link>
+          )}
           <Button
             size="sm"
             variant="primary"

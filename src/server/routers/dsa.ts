@@ -429,6 +429,113 @@ const questionRouter = createTRPCRouter({
         };
       }
     }),
+
+  /**
+   * Read a question's stored problem statement + the platform links the
+   * practice page needs. Pure DB read — descriptions are populated offline by
+   * `pnpm db:import-descriptions`; nothing here ever hits the network.
+   */
+  getDescription: protectedProcedure
+    .input(questionIdInput)
+    .query(async ({ ctx, input }) => {
+      const rows = await ctx.db
+        .select({
+          description: questions.description,
+          title: questions.title,
+          difficulty: questions.difficulty,
+          tags: questions.tags,
+          leetcodeUrl: questions.leetcodeUrl,
+          gfgUrl: questions.gfgUrl,
+          codingNinjasUrl: questions.codingNinjasUrl,
+          articleUrl: questions.articleUrl,
+        })
+        .from(questions)
+        .where(eq(questions.id, input.questionId))
+        .limit(1);
+      if (rows.length === 0) throw new TRPCError({ code: "NOT_FOUND" });
+      const r = rows[0];
+      const hasDescription = !!r.description && r.description.trim().length > 0;
+      return {
+        html: r.description,
+        hasDescription,
+        title: r.title,
+        difficulty: r.difficulty,
+        tags: r.tags,
+        leetcodeUrl: r.leetcodeUrl,
+        gfgUrl: r.gfgUrl,
+        codingNinjasUrl: r.codingNinjasUrl,
+        articleUrl: r.articleUrl,
+      };
+    }),
+
+  /**
+   * Question meta + this user's progress + the enclosing sheet/lesson, used by
+   * the fullscreen practice page to mount the terminal (needs lessonId/sheetId
+   * for cache invalidation) and wire the Back link (needs the sheet slug).
+   */
+  getById: protectedProcedure
+    .input(questionIdInput)
+    .query(async ({ ctx, input }) => {
+      const qRows = await ctx.db
+        .select({
+          id: questions.id,
+          title: questions.title,
+          slug: questions.slug,
+          difficulty: questions.difficulty,
+        })
+        .from(questions)
+        .where(eq(questions.id, input.questionId))
+        .limit(1);
+      if (qRows.length === 0) throw new TRPCError({ code: "NOT_FOUND" });
+      const q = qRows[0];
+
+      const progressRows = await ctx.db
+        .select({
+          solved: userQuestionProgress.solved,
+          revise: userQuestionProgress.revise,
+          codeSnippet: userQuestionProgress.codeSnippet,
+          language: userQuestionProgress.language,
+          stdin: userQuestionProgress.stdin,
+        })
+        .from(userQuestionProgress)
+        .where(
+          and(
+            eq(userQuestionProgress.userId, ctx.user.id),
+            eq(userQuestionProgress.questionId, input.questionId),
+          ),
+        )
+        .limit(1);
+      const p = progressRows[0];
+
+      // First sheet this question belongs to — drives the Back link. A
+      // question can appear in several sheets; any one is a fine destination.
+      const linkRows = await ctx.db
+        .select({
+          sheetId: sheetQuestions.sheetId,
+          lessonId: sheetQuestions.lessonId,
+          sheetSlug: sheets.slug,
+        })
+        .from(sheetQuestions)
+        .innerJoin(sheets, eq(sheets.id, sheetQuestions.sheetId))
+        .where(eq(sheetQuestions.questionId, input.questionId))
+        .limit(1);
+      const link = linkRows[0] ?? null;
+
+      return {
+        questionId: q.id,
+        title: q.title,
+        slug: q.slug,
+        difficulty: q.difficulty,
+        solved: p?.solved ?? false,
+        revise: p?.revise ?? false,
+        codeSnippet: p?.codeSnippet ?? null,
+        language: p?.language ?? null,
+        stdin: p?.stdin ?? null,
+        sheetId: link?.sheetId ?? null,
+        lessonId: link?.lessonId ?? null,
+        sheetSlug: link?.sheetSlug ?? null,
+      };
+    }),
 });
 
 export const dsaRouter = createTRPCRouter({
