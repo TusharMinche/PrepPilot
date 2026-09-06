@@ -9,10 +9,14 @@ import { cn } from "@/lib/utils";
  * skill: "Number tumble / odometer effect"). Falls back to a static render
  * when prefers-reduced-motion is set.
  *
+ * `icon` is a pre-rendered React node (e.g. `<Flame className="h-4 w-4" />`).
+ * A component reference can't cross the server→client boundary, so callers
+ * pass the rendered element instead of the component.
+ *
  * `accent="warning"` adds an amber left-border for urgency signalling.
  */
 export function StatCard({
-  icon: Icon,
+  icon,
   label,
   value,
   suffix,
@@ -20,7 +24,7 @@ export function StatCard({
   accent,
   className,
 }: {
-  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  icon: React.ReactNode;
   label: string;
   value: number;
   suffix?: string;
@@ -51,10 +55,9 @@ export function StatCard({
         <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-fg-muted">
           {label}
         </span>
-        <Icon
-          className="h-4 w-4 text-fg-muted [transition:color_var(--dur-hover)_var(--ease-out)] group-hover:text-fg-variant"
-          strokeWidth={1.75}
-        />
+        <span className="text-fg-muted [transition:color_var(--dur-hover)_var(--ease-out)] group-hover:text-fg-variant">
+          {icon}
+        </span>
       </div>
       <div className="mt-3 flex items-baseline gap-1.5">
         <span className="text-4xl font-bold tabular-nums tracking-tight text-fg">
