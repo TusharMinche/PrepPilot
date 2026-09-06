@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, Code2, FileText } from "lucide-react";
+import { Tabs } from "@base-ui-components/react/tabs";
+import { ChevronDown, FileText, TerminalSquare } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { api } from "@/trpc/react";
-import { usePreferredLanguage } from "@/lib/use-preferred-language";
 import { DifficultyPill } from "@/components/ui/difficulty-pill";
 import { ToggleCheck } from "@/components/ui/toggle-check";
 import { Button } from "@/components/ui/button";
+import { PracticeTerminal } from "@/components/dsa/practice-terminal";
 
 export type QuestionRowData = {
   question_id: string;
@@ -32,12 +33,11 @@ export type QuestionRowData = {
   notes: string | null;
   code_snippet: string | null;
   language: string | null;
+  stdin: string | null;
   approach: string | null;
   time_complexity: string | null;
   space_complexity: string | null;
 };
-
-const LANGS = ["python", "cpp", "java", "javascript", "typescript", "go"];
 
 export function QuestionRow({
   q,
@@ -215,20 +215,79 @@ function QuestionDrawer({
   lessonId: string;
   sheetId: string;
 }) {
-  const [notes, setNotes] = useState(q.notes ?? "");
-  const [code, setCode] = useState(q.code_snippet ?? "");
-  // Language: this question's saved language wins, else the user's remembered
-  // preference from localStorage (so a C++ user doesn't re-select every time).
-  const [language, setLanguage] = usePreferredLanguage(q.language);
-  const [approach, setApproach] = useState(q.approach ?? "");
-  const [timeComplexity, setTimeComplexity] = useState(
-    q.time_complexity ?? "",
+  return (
+    <div className="border-t border-outline-subtle bg-surface p-4">
+      <Tabs.Root defaultValue="notes">
+        <Tabs.List className="relative mb-4 flex items-center gap-1 border-b border-outline-subtle">
+          <DrawerTab value="notes" icon={<FileText className="h-3.5 w-3.5" />}>
+            Notes &amp; Approach
+          </DrawerTab>
+          <DrawerTab
+            value="terminal"
+            icon={<TerminalSquare className="h-3.5 w-3.5" />}
+          >
+            Practice Terminal
+          </DrawerTab>
+        </Tabs.List>
+
+        <Tabs.Panel value="notes">
+          <NotesPanel q={q} lessonId={lessonId} sheetId={sheetId} />
+        </Tabs.Panel>
+
+        {/* keepMounted preserves the editor + output across tab switches. */}
+        <Tabs.Panel value="terminal" keepMounted>
+          <PracticeTerminal q={q} lessonId={lessonId} sheetId={sheetId} />
+        </Tabs.Panel>
+      </Tabs.Root>
+    </div>
   );
+}
+
+function DrawerTab({
+  value,
+  icon,
+  children,
+}: {
+  value: string;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <Tabs.Tab
+      value={value}
+      className={cn(
+        "-mb-px flex items-center gap-1.5 border-b-2 border-transparent px-3 py-2 text-[13px] font-medium text-fg-muted",
+        "[transition:color_var(--dur-hover)_var(--ease-out),border-color_var(--dur-hover)_var(--ease-out)]",
+        "hover:text-fg-variant",
+        "data-[selected]:border-primary data-[selected]:text-fg",
+      )}
+    >
+      {icon}
+      {children}
+    </Tabs.Tab>
+  );
+}
+
+/** Everything the drawer used to hold: approach, notes, complexities. */
+function NotesPanel({
+  q,
+  lessonId,
+  sheetId,
+}: {
+  q: QuestionRowData;
+  lessonId: string;
+  sheetId: string;
+}) {
+  const [notes, setNotes] = useState(q.notes ?? "");
+  const [approach, setApproach] = useState(q.approach ?? "");
+  const [timeComplexity, setTimeComplexity] = useState(q.time_complexity ?? "");
   const [spaceComplexity, setSpaceComplexity] = useState(
     q.space_complexity ?? "",
   );
 
   const utils = api.useUtils();
+  // Saves only prose fields — code/language/stdin belong to the terminal tab
+  // and are left untouched here (updateNotes only overwrites what it's passed).
   const save = api.dsa.question.updateNotes.useMutation({
     onSuccess: () => {
       toast.success("Saved");
@@ -238,78 +297,47 @@ function QuestionDrawer({
   });
 
   return (
-    <div className="grid gap-4 border-t border-outline-subtle bg-surface p-4 lg:grid-cols-2">
-      <div className="space-y-3">
-        <Field label="Approach" icon={<FileText className="h-3 w-3" />}>
-          <textarea
-            value={approach}
-            onChange={(e) => setApproach(e.target.value)}
-            rows={3}
-            placeholder="Describe your approach…"
-            className="w-full resize-y rounded-md border border-outline-subtle bg-surface-container-low px-3 py-2 text-[13px] text-fg placeholder:text-fg-muted focus:border-outline focus:outline-none"
+    <div className="grid gap-3">
+      <Field label="Approach" icon={<FileText className="h-3 w-3" />}>
+        <textarea
+          value={approach}
+          onChange={(e) => setApproach(e.target.value)}
+          rows={3}
+          placeholder="Describe your approach…"
+          className="w-full resize-y rounded-md border border-outline-subtle bg-surface-low px-3 py-2 text-[13px] text-fg placeholder:text-fg-muted focus:border-outline focus:outline-none"
+        />
+      </Field>
+
+      <Field label="Notes">
+        <textarea
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          rows={4}
+          placeholder="Notes, tricks, edge cases…"
+          className="w-full resize-y rounded-md border border-outline-subtle bg-surface-low px-3 py-2 text-[13px] text-fg placeholder:text-fg-muted focus:border-outline focus:outline-none"
+        />
+      </Field>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Time complexity">
+          <input
+            value={timeComplexity}
+            onChange={(e) => setTimeComplexity(e.target.value)}
+            placeholder="O(n)"
+            className="w-full rounded-md border border-outline-subtle bg-surface-low px-3 py-2 font-mono text-[12px] text-fg placeholder:text-fg-muted focus:border-outline focus:outline-none"
           />
         </Field>
-
-        <Field label="Notes">
-          <textarea
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            rows={4}
-            placeholder="Notes, tricks, edge cases…"
-            className="w-full resize-y rounded-md border border-outline-subtle bg-surface-container-low px-3 py-2 text-[13px] text-fg placeholder:text-fg-muted focus:border-outline focus:outline-none"
-          />
-        </Field>
-
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Time complexity">
-            <input
-              value={timeComplexity}
-              onChange={(e) => setTimeComplexity(e.target.value)}
-              placeholder="O(n)"
-              className="w-full rounded-md border border-outline-subtle bg-surface-container-low px-3 py-2 font-mono text-[12px] text-fg placeholder:text-fg-muted focus:border-outline focus:outline-none"
-            />
-          </Field>
-          <Field label="Space complexity">
-            <input
-              value={spaceComplexity}
-              onChange={(e) => setSpaceComplexity(e.target.value)}
-              placeholder="O(1)"
-              className="w-full rounded-md border border-outline-subtle bg-surface-container-low px-3 py-2 font-mono text-[12px] text-fg placeholder:text-fg-muted focus:border-outline focus:outline-none"
-            />
-          </Field>
-        </div>
-      </div>
-
-      <div className="flex flex-col">
-        <Field
-          label="Solution"
-          icon={<Code2 className="h-3 w-3" />}
-          right={
-            <select
-              value={language}
-              onChange={(e) => setLanguage(e.target.value)}
-              className="rounded border border-outline-subtle bg-surface-container-low px-1.5 py-0.5 text-[11px] text-fg-variant focus:outline-none"
-            >
-              {LANGS.map((l) => (
-                <option key={l} value={l}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          }
-        >
-          <textarea
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            rows={12}
-            spellCheck={false}
-            placeholder="# your solution here"
-            className="w-full flex-1 resize-y rounded-md border border-outline-subtle bg-surface-container-lowest px-3 py-2 font-mono text-[12.5px] leading-relaxed text-fg placeholder:text-fg-muted focus:border-outline focus:outline-none"
+        <Field label="Space complexity">
+          <input
+            value={spaceComplexity}
+            onChange={(e) => setSpaceComplexity(e.target.value)}
+            placeholder="O(1)"
+            className="w-full rounded-md border border-outline-subtle bg-surface-low px-3 py-2 font-mono text-[12px] text-fg placeholder:text-fg-muted focus:border-outline focus:outline-none"
           />
         </Field>
       </div>
 
-      <div className="lg:col-span-2 flex items-center justify-end gap-2">
+      <div className="flex items-center justify-end">
         <Button
           size="sm"
           disabled={save.isPending}
@@ -317,8 +345,6 @@ function QuestionDrawer({
             save.mutate({
               questionId: q.question_id,
               notes: notes || null,
-              codeSnippet: code || null,
-              language,
               approach: approach || null,
               timeComplexity: timeComplexity || null,
               spaceComplexity: spaceComplexity || null,
