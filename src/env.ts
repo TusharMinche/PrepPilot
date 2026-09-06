@@ -19,6 +19,10 @@ const schema = z.object({
   // AI (optional at boot; enforced where used)
   ANTHROPIC_API_KEY: z.string().optional(),
   OPENAI_API_KEY: z.string().optional(),
+
+  // Code execution (Piston). Optional — falls back to the free public
+  // instance. Point at a self-hosted Piston later for rate-limit headroom.
+  PISTON_URL: z.string().url().default("https://emkc.org/api/v2/piston"),
 });
 
 const parsed = schema.safeParse(process.env);

@@ -31,9 +31,40 @@ import {
   userSheets,
   userQuestionProgress,
 } from "@/db/schema";
+import { run as runPiston } from "../piston";
 
 const idInput = z.object({ id: z.string().uuid() });
 const questionIdInput = z.object({ questionId: z.string().uuid() });
+
+// ─────────────────────────────────────────────────────────────
+// Practice-terminal rate limit
+//
+// Max 5 runs per user per rolling 30s window. In-memory only — fine for the
+// single-process dev server; a horizontally-scaled deploy would each keep
+// their own window.
+// TODO(prod): move rate limit to Redis so it holds across instances.
+// ─────────────────────────────────────────────────────────────
+const RUN_WINDOW_MS = 30_000;
+const RUN_MAX = 5;
+const runTimestamps = new Map<string, number[]>();
+
+/** Returns true if the user is within their run budget (and records the run). */
+function takeRunToken(userId: string): boolean {
+  const now = Date.now();
+  const recent = (runTimestamps.get(userId) ?? []).filter(
+    (t) => now - t < RUN_WINDOW_MS,
+  );
+  if (recent.length >= RUN_MAX) {
+    runTimestamps.set(userId, recent);
+    return false;
+  }
+  recent.push(now);
+  runTimestamps.set(userId, recent);
+  return true;
+}
+
+const MAX_CODE_CHARS = 20_000;
+const MAX_STDIN_CHARS = 5_000;
 
 // ─────────────────────────────────────────────────────────────
 // Sheet
@@ -182,6 +213,7 @@ const lessonRouter = createTRPCRouter({
         notes: string | null;
         code_snippet: string | null;
         language: string | null;
+        stdin: string | null;
         approach: string | null;
         time_complexity: string | null;
         space_complexity: string | null;
@@ -207,6 +239,7 @@ const lessonRouter = createTRPCRouter({
           uqp.notes,
           uqp.code_snippet,
           uqp.language,
+          uqp.stdin,
           uqp.approach,
           uqp.time_complexity,
           uqp.space_complexity
@@ -240,6 +273,7 @@ async function upsertProgress(
     notes?: string | null;
     codeSnippet?: string | null;
     language?: string | null;
+    stdin?: string | null;
     approach?: string | null;
     timeComplexity?: string | null;
     spaceComplexity?: string | null;
@@ -262,6 +296,7 @@ async function upsertProgress(
     notes: patch.notes ?? null,
     codeSnippet: patch.codeSnippet ?? null,
     language: patch.language ?? null,
+    stdin: patch.stdin ?? null,
     approach: patch.approach ?? null,
     timeComplexity: patch.timeComplexity ?? null,
     spaceComplexity: patch.spaceComplexity ?? null,
@@ -285,6 +320,7 @@ async function upsertProgress(
   if (patch.codeSnippet !== undefined)
     setOnConflict.codeSnippet = patch.codeSnippet;
   if (patch.language !== undefined) setOnConflict.language = patch.language;
+  if (patch.stdin !== undefined) setOnConflict.stdin = patch.stdin;
   if (patch.approach !== undefined) setOnConflict.approach = patch.approach;
   if (patch.timeComplexity !== undefined)
     setOnConflict.timeComplexity = patch.timeComplexity;
@@ -322,6 +358,7 @@ const questionRouter = createTRPCRouter({
         notes: z.string().nullable().optional(),
         codeSnippet: z.string().nullable().optional(),
         language: z.string().nullable().optional(),
+        stdin: z.string().nullable().optional(),
         approach: z.string().nullable().optional(),
         timeComplexity: z.string().nullable().optional(),
         spaceComplexity: z.string().nullable().optional(),
@@ -331,6 +368,66 @@ const questionRouter = createTRPCRouter({
       const { questionId, ...rest } = input;
       await upsertProgress(ctx, questionId, rest);
       return { ok: true };
+    }),
+
+  /**
+   * Execute code in the practice terminal via Piston, then persist the code +
+   * stdin + language so the run's inputs survive a reload. Deliberately does
+   * NOT touch solved/revise — running is practice, not completion.
+   *
+   * Never throws for user-code errors (compile/runtime failures come back in
+   * `stderr` with `ok: false`). Only guardrail violations throw:
+   *   - over the rate limit  → TOO_MANY_REQUESTS
+   *   - code/stdin too large → BAD_REQUEST (enforced by zod below)
+   * Piston/network failures are swallowed into a soft `{ ok: false }` result.
+   */
+  runCode: protectedProcedure
+    .input(
+      questionIdInput.extend({
+        language: z.string().min(1),
+        code: z.string().max(MAX_CODE_CHARS),
+        stdin: z.string().max(MAX_STDIN_CHARS).optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (!takeRunToken(ctx.user.id)) {
+        throw new TRPCError({
+          code: "TOO_MANY_REQUESTS",
+          message: "Too many runs — wait a few seconds and try again.",
+        });
+      }
+
+      // Running implicitly saves the current code + stdin + language so the
+      // pad's state is durable. Fire-and-persist before we await Piston so a
+      // slow execution still records what the user was working on.
+      await upsertProgress(ctx, input.questionId, {
+        codeSnippet: input.code,
+        language: input.language,
+        stdin: input.stdin ?? null,
+      });
+
+      try {
+        const result = await runPiston({
+          language: input.language,
+          code: input.code,
+          stdin: input.stdin,
+        });
+        return result;
+      } catch (err) {
+        // Network / Piston-availability failures: surface as a soft error the
+        // UI shows in the output pane + toast, never a thrown RPC.
+        const message =
+          err instanceof Error ? err.message : "unknown error";
+        return {
+          stdout: "",
+          stderr: `Execution failed: ${message}`,
+          exitCode: -1,
+          timeMs: 0,
+          language: input.language,
+          version: "",
+          ok: false,
+        };
+      }
     }),
 });
 

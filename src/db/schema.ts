@@ -209,6 +209,9 @@ export const userQuestionProgress = pgTable(
     notes: text("notes"),
     codeSnippet: text("code_snippet"),
     language: text("language"),
+    // Last stdin the user ran their code against in the practice terminal.
+    // Persisted alongside the snippet so a run's inputs survive a reload.
+    stdin: text("stdin"),
     approach: text("approach"),
     timeComplexity: text("time_complexity"),
     spaceComplexity: text("space_complexity"),
