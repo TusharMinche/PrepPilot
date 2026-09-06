@@ -246,6 +246,11 @@ async function upsertProgress(
   },
 ) {
   const now = new Date();
+  // Raw sql`` templates skip Drizzle's column-level Date serializer and pass
+  // the value straight to postgres.js, which then String()s it into
+  // "Sun Sep 06 2026..." (unparseable). Feed ISO explicitly with a cast.
+  const nowIso = now.toISOString();
+
   const insertValues = {
     userId: ctx.user.id,
     questionId,
@@ -261,19 +266,19 @@ async function upsertProgress(
     timeComplexity: patch.timeComplexity ?? null,
     spaceComplexity: patch.spaceComplexity ?? null,
   };
-  // Only overwrite what the patch specifies — other fields keep their existing
-  // value via SQL's `excluded` reference wrapped in CASE.
+  // Only overwrite what the patch specifies — everything else keeps its
+  // existing value.
   const setOnConflict: Record<string, unknown> = { lastTouchedAt: now };
   if (patch.solved !== undefined) {
     setOnConflict.solved = patch.solved;
     setOnConflict.solvedAt = patch.solved
-      ? sql`COALESCE(${userQuestionProgress.solvedAt}, ${now})`
+      ? sql`COALESCE(${userQuestionProgress.solvedAt}, ${nowIso}::timestamptz)`
       : null;
   }
   if (patch.revise !== undefined) {
     setOnConflict.revise = patch.revise;
     setOnConflict.reviseFlaggedAt = patch.revise
-      ? sql`COALESCE(${userQuestionProgress.reviseFlaggedAt}, ${now})`
+      ? sql`COALESCE(${userQuestionProgress.reviseFlaggedAt}, ${nowIso}::timestamptz)`
       : null;
   }
   if (patch.notes !== undefined) setOnConflict.notes = patch.notes;

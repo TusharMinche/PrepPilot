@@ -6,6 +6,7 @@ import { ChevronDown, Code2, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { api } from "@/trpc/react";
+import { usePreferredLanguage } from "@/lib/use-preferred-language";
 import { DifficultyPill } from "@/components/ui/difficulty-pill";
 import { ToggleCheck } from "@/components/ui/toggle-check";
 import { Button } from "@/components/ui/button";
@@ -106,10 +107,12 @@ export function QuestionRow({
     },
   });
 
+  // takeUforward links intentionally omitted — the practice pages there are
+  // paid, so we don't send users to a paywall. LeetCode / GfG / Coding Ninjas
+  // remain (all free).
   const platforms = [
     { url: q.leetcode_url, label: "LC", title: "LeetCode" },
     { url: q.gfg_url, label: "GfG", title: "GeeksforGeeks" },
-    { url: q.takeuforward_url, label: "TUF", title: "takeUforward" },
     { url: q.coding_ninjas_url, label: "CN", title: "Coding Ninjas" },
   ].filter((p) => p.url);
 
@@ -214,7 +217,9 @@ function QuestionDrawer({
 }) {
   const [notes, setNotes] = useState(q.notes ?? "");
   const [code, setCode] = useState(q.code_snippet ?? "");
-  const [language, setLanguage] = useState(q.language ?? "python");
+  // Language: this question's saved language wins, else the user's remembered
+  // preference from localStorage (so a C++ user doesn't re-select every time).
+  const [language, setLanguage] = usePreferredLanguage(q.language);
   const [approach, setApproach] = useState(q.approach ?? "");
   const [timeComplexity, setTimeComplexity] = useState(
     q.time_complexity ?? "",
