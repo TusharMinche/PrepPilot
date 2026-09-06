@@ -1,5 +1,6 @@
-import { createTRPCRouter, publicProcedure } from "./trpc";
 import { z } from "zod";
+import { createTRPCRouter, publicProcedure } from "./trpc";
+import { dsaRouter } from "./routers/dsa";
 
 /**
  * Root router. Register feature routers here as we build them
@@ -13,6 +14,7 @@ export const appRouter = createTRPCRouter({
       greeting: `Hello, ${input?.name ?? "world"}`,
       ts: Date.now(),
     })),
+  dsa: dsaRouter,
 });
 
 export type AppRouter = typeof appRouter;

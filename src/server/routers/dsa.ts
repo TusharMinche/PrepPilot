@@ -1,0 +1,336 @@
+/**
+ * DSA tracker procedures. Named `dsa` on the root router.
+ *
+ * Read paths:
+ *   sheet.listAll        — all sheets + is-enrolled flag for the current user
+ *   sheet.getBySlug      — one sheet with its steps → lessons tree
+ *   lesson.questions     — questions in a lesson with per-user progress joined
+ *
+ * Write paths:
+ *   sheet.enroll / .unenroll
+ *   question.setSolved / .setRevise
+ *   question.updateNotes
+ *
+ * All writes are idempotent-safe: `setSolved(true)` twice is a no-op after the
+ * first call; toggling to the same value is cheap.
+ */
+import { z } from "zod";
+import { and, asc, eq, sql, desc } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
+import {
+  createTRPCRouter,
+  protectedProcedure,
+  publicProcedure,
+} from "../trpc";
+import {
+  sheets,
+  steps,
+  lessons,
+  questions,
+  sheetQuestions,
+  userSheets,
+  userQuestionProgress,
+} from "@/db/schema";
+
+const idInput = z.object({ id: z.string().uuid() });
+const questionIdInput = z.object({ questionId: z.string().uuid() });
+
+// ─────────────────────────────────────────────────────────────
+// Sheet
+// ─────────────────────────────────────────────────────────────
+
+const sheetRouter = createTRPCRouter({
+  /**
+   * List every curated sheet with the current user's enrollment state and
+   * their solved-count for that sheet. One round-trip; cheap enough to run
+   * on every DSA landing.
+   */
+  listAll: protectedProcedure.query(async ({ ctx }) => {
+    const rows = await ctx.db.execute<{
+      id: string;
+      slug: string;
+      name: string;
+      description: string | null;
+      total_questions: number;
+      enrolled: boolean;
+      solved_count: number;
+    }>(sql`
+      SELECT
+        s.id,
+        s.slug,
+        s.name,
+        s.description,
+        (SELECT COUNT(*)::int FROM sheet_questions sq WHERE sq.sheet_id = s.id) AS total_questions,
+        EXISTS(SELECT 1 FROM user_sheets us WHERE us.user_id = ${ctx.user.id} AND us.sheet_id = s.id) AS enrolled,
+        (
+          SELECT COUNT(*)::int
+          FROM sheet_questions sq
+          JOIN user_question_progress uqp
+            ON uqp.question_id = sq.question_id AND uqp.user_id = ${ctx.user.id}
+          WHERE sq.sheet_id = s.id AND uqp.solved = TRUE
+        ) AS solved_count
+      FROM sheets s
+      ORDER BY s.name
+    `);
+    // Convert postgres.js's RowList to a plain array so tRPC's cache typing
+    // matches what setData in optimistic updates produces.
+    return [...rows];
+  }),
+
+  /**
+   * Get one sheet + its steps → lessons tree with per-lesson totals.
+   * Question rows load on demand from `lesson.questions` so we don't ship
+   * 455 problems on the initial page load.
+   */
+  getBySlug: protectedProcedure
+    .input(z.object({ slug: z.string() }))
+    .query(async ({ ctx, input }) => {
+      const sheet = await ctx.db.query.sheets.findFirst({
+        where: eq(sheets.slug, input.slug),
+      });
+      if (!sheet) throw new TRPCError({ code: "NOT_FOUND" });
+
+      const stepRows = await ctx.db
+        .select()
+        .from(steps)
+        .where(eq(steps.sheetId, sheet.id))
+        .orderBy(asc(steps.order));
+
+      const lessonRows = await ctx.db.execute<{
+        id: string;
+        step_id: string;
+        order: number;
+        title: string;
+        description: string | null;
+        total: number;
+        solved: number;
+      }>(sql`
+        SELECT
+          l.id, l.step_id, l.order, l.title, l.description,
+          (SELECT COUNT(*)::int FROM sheet_questions sq
+             WHERE sq.lesson_id = l.id AND sq.sheet_id = ${sheet.id})            AS total,
+          (SELECT COUNT(*)::int FROM sheet_questions sq
+             JOIN user_question_progress uqp
+               ON uqp.question_id = sq.question_id AND uqp.user_id = ${ctx.user.id}
+             WHERE sq.lesson_id = l.id AND sq.sheet_id = ${sheet.id} AND uqp.solved = TRUE) AS solved
+        FROM lessons l
+        JOIN steps st ON st.id = l.step_id
+        WHERE st.sheet_id = ${sheet.id}
+        ORDER BY st.order ASC, l.order ASC
+      `);
+
+      const stepsWithLessons = stepRows.map((step) => ({
+        ...step,
+        lessons: [...lessonRows].filter((l) => l.step_id === step.id),
+      }));
+      return { sheet, steps: stepsWithLessons };
+    }),
+
+  enroll: protectedProcedure
+    .input(idInput)
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db
+        .insert(userSheets)
+        .values({ userId: ctx.user.id, sheetId: input.id })
+        .onConflictDoNothing();
+      return { ok: true };
+    }),
+
+  unenroll: protectedProcedure
+    .input(idInput)
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db
+        .delete(userSheets)
+        .where(
+          and(
+            eq(userSheets.userId, ctx.user.id),
+            eq(userSheets.sheetId, input.id),
+          ),
+        );
+      return { ok: true };
+    }),
+});
+
+// ─────────────────────────────────────────────────────────────
+// Lesson
+// ─────────────────────────────────────────────────────────────
+
+const lessonRouter = createTRPCRouter({
+  questions: protectedProcedure
+    .input(z.object({ lessonId: z.string().uuid(), sheetId: z.string().uuid() }))
+    .query(async ({ ctx, input }) => {
+      // Left-join user_question_progress so a question with no prior touch
+      // still shows up with `solved: false, revise: false`.
+      const rows = await ctx.db.execute<{
+        question_id: string;
+        title: string;
+        slug: string;
+        difficulty: "easy" | "medium" | "hard";
+        tags: string[] | null;
+        leetcode_url: string | null;
+        gfg_url: string | null;
+        takeuforward_url: string | null;
+        coding_ninjas_url: string | null;
+        article_url: string | null;
+        video_url: string | null;
+        practice_url: string | null;
+        order: number;
+        solved: boolean;
+        solved_at: Date | null;
+        revise: boolean;
+        revise_flagged_at: Date | null;
+        notes: string | null;
+        code_snippet: string | null;
+        language: string | null;
+        approach: string | null;
+        time_complexity: string | null;
+        space_complexity: string | null;
+      }>(sql`
+        SELECT
+          q.id           AS question_id,
+          q.title,
+          q.slug,
+          q.difficulty,
+          q.tags,
+          q.leetcode_url,
+          q.gfg_url,
+          q.takeuforward_url,
+          q.coding_ninjas_url,
+          q.article_url,
+          q.video_url,
+          q.practice_url,
+          sq.order,
+          COALESCE(uqp.solved, FALSE)  AS solved,
+          uqp.solved_at,
+          COALESCE(uqp.revise, FALSE)  AS revise,
+          uqp.revise_flagged_at,
+          uqp.notes,
+          uqp.code_snippet,
+          uqp.language,
+          uqp.approach,
+          uqp.time_complexity,
+          uqp.space_complexity
+        FROM sheet_questions sq
+        JOIN questions q ON q.id = sq.question_id
+        LEFT JOIN user_question_progress uqp
+          ON uqp.question_id = q.id AND uqp.user_id = ${ctx.user.id}
+        WHERE sq.lesson_id = ${input.lessonId}
+          AND sq.sheet_id = ${input.sheetId}
+        ORDER BY sq.order ASC
+      `);
+      return [...rows];
+    }),
+});
+
+// ─────────────────────────────────────────────────────────────
+// Question — upsert-based writes for solved/revise/notes
+// ─────────────────────────────────────────────────────────────
+
+/**
+ * Upsert a UserQuestionProgress row. Existing progress is preserved and only
+ * the passed fields are overwritten. Timestamps are set when their
+ * corresponding boolean flips to true.
+ */
+async function upsertProgress(
+  ctx: { db: typeof import("@/db").db; user: { id: string } },
+  questionId: string,
+  patch: {
+    solved?: boolean;
+    revise?: boolean;
+    notes?: string | null;
+    codeSnippet?: string | null;
+    language?: string | null;
+    approach?: string | null;
+    timeComplexity?: string | null;
+    spaceComplexity?: string | null;
+  },
+) {
+  const now = new Date();
+  const insertValues = {
+    userId: ctx.user.id,
+    questionId,
+    solved: patch.solved ?? false,
+    solvedAt: patch.solved ? now : null,
+    revise: patch.revise ?? false,
+    reviseFlaggedAt: patch.revise ? now : null,
+    lastTouchedAt: now,
+    notes: patch.notes ?? null,
+    codeSnippet: patch.codeSnippet ?? null,
+    language: patch.language ?? null,
+    approach: patch.approach ?? null,
+    timeComplexity: patch.timeComplexity ?? null,
+    spaceComplexity: patch.spaceComplexity ?? null,
+  };
+  // Only overwrite what the patch specifies — other fields keep their existing
+  // value via SQL's `excluded` reference wrapped in CASE.
+  const setOnConflict: Record<string, unknown> = { lastTouchedAt: now };
+  if (patch.solved !== undefined) {
+    setOnConflict.solved = patch.solved;
+    setOnConflict.solvedAt = patch.solved
+      ? sql`COALESCE(${userQuestionProgress.solvedAt}, ${now})`
+      : null;
+  }
+  if (patch.revise !== undefined) {
+    setOnConflict.revise = patch.revise;
+    setOnConflict.reviseFlaggedAt = patch.revise
+      ? sql`COALESCE(${userQuestionProgress.reviseFlaggedAt}, ${now})`
+      : null;
+  }
+  if (patch.notes !== undefined) setOnConflict.notes = patch.notes;
+  if (patch.codeSnippet !== undefined)
+    setOnConflict.codeSnippet = patch.codeSnippet;
+  if (patch.language !== undefined) setOnConflict.language = patch.language;
+  if (patch.approach !== undefined) setOnConflict.approach = patch.approach;
+  if (patch.timeComplexity !== undefined)
+    setOnConflict.timeComplexity = patch.timeComplexity;
+  if (patch.spaceComplexity !== undefined)
+    setOnConflict.spaceComplexity = patch.spaceComplexity;
+  setOnConflict.updatedAt = now;
+
+  await ctx.db
+    .insert(userQuestionProgress)
+    .values(insertValues)
+    .onConflictDoUpdate({
+      target: [userQuestionProgress.userId, userQuestionProgress.questionId],
+      set: setOnConflict,
+    });
+}
+
+const questionRouter = createTRPCRouter({
+  setSolved: protectedProcedure
+    .input(questionIdInput.extend({ solved: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      await upsertProgress(ctx, input.questionId, { solved: input.solved });
+      return { ok: true };
+    }),
+
+  setRevise: protectedProcedure
+    .input(questionIdInput.extend({ revise: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      await upsertProgress(ctx, input.questionId, { revise: input.revise });
+      return { ok: true };
+    }),
+
+  updateNotes: protectedProcedure
+    .input(
+      questionIdInput.extend({
+        notes: z.string().nullable().optional(),
+        codeSnippet: z.string().nullable().optional(),
+        language: z.string().nullable().optional(),
+        approach: z.string().nullable().optional(),
+        timeComplexity: z.string().nullable().optional(),
+        spaceComplexity: z.string().nullable().optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const { questionId, ...rest } = input;
+      await upsertProgress(ctx, questionId, rest);
+      return { ok: true };
+    }),
+});
+
+export const dsaRouter = createTRPCRouter({
+  sheet: sheetRouter,
+  lesson: lessonRouter,
+  question: questionRouter,
+});
