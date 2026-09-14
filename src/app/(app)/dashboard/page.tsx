@@ -1,11 +1,16 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { Flame, Target, Sparkles } from "lucide-react";
-import { StatCard } from "@/components/app/stat-card";
+import { StreakStat } from "@/components/app/streak-stat";
+import { SolvedWeekStat } from "@/components/app/solved-week-stat";
 import { RevisionDueStat } from "@/components/app/revision-due-stat";
+import { TotalSolvedStat } from "@/components/app/total-solved-stat";
+import { TodaysPlan } from "@/components/app/todays-plan";
 import { StaggerReveal } from "@/components/marketing/reveal";
 
-const iconClass = "h-4 w-4";
-
+/**
+ * Dashboard — every tile below is real data now. Server component only
+ * greets the user; every widget below is a client component that queries
+ * its own slice via tRPC so it can show loading/skeleton states individually.
+ */
 export default async function DashboardPage() {
   await auth.protect();
   const user = await currentUser();
@@ -25,44 +30,19 @@ export default async function DashboardPage() {
         </div>
       </header>
 
-      {/* Stat row — staggered mount. Icons are pre-rendered as elements
-          because StatCard is a client component and can't receive a
-          component reference across the server→client boundary. */}
+      {/* Stat row — staggered mount */}
       <StaggerReveal
         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
         childDelay={0.05}
         startDelay={0.05}
       >
-        <StatCard
-          icon={<Flame className={iconClass} strokeWidth={1.75} />}
-          label="Current streak"
-          value={0}
-          suffix="days"
-          hint="Best: 0"
-        />
-        <StatCard
-          icon={<Target className={iconClass} strokeWidth={1.75} />}
-          label="Solved this week"
-          value={0}
-          hint="+0% vs last week"
-        />
+        <StreakStat />
+        <SolvedWeekStat />
         <RevisionDueStat />
-        <StatCard
-          icon={<Sparkles className={iconClass} strokeWidth={1.75} />}
-          label="Readiness score"
-          value={0}
-          hint="Complete onboarding"
-        />
+        <TotalSolvedStat />
       </StaggerReveal>
 
-      <div className="rounded-[14px] border border-outline-subtle bg-surface-container p-6">
-        <h2 className="text-[18px] font-semibold">Today&apos;s plan</h2>
-        <p className="mt-2 text-[13px] leading-relaxed text-fg-variant">
-          Once you finish onboarding and enroll in a sheet, your daily plan
-          will show up here — new questions, revision, and system design in
-          the order you should tackle them.
-        </p>
-      </div>
+      <TodaysPlan />
     </div>
   );
 }

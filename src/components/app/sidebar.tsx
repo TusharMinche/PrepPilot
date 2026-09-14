@@ -87,7 +87,7 @@ export function Sidebar() {
 
       {/* Footer */}
       <div className="space-y-0.5 border-t border-outline-subtle px-3 py-3">
-        <StreakFlame days={12} />
+        <StreakFlameLive />
         <NavItem
           href="/settings"
           label="Settings"
@@ -194,15 +194,37 @@ function RevisionBadge({ active }: { active: boolean }) {
 }
 
 /*
- * StreakFlame — flame color intensifies with streak length.
- * Kept static (no pulse animation) because it's on-screen the whole session.
+ * StreakFlameLive — reads the real streak via tRPC. Kept static (no pulse)
+ * because it's on-screen the whole session. The flame goes muted at 0 so
+ * a fresh account doesn't scream "warning" — it just quietly waits.
  */
-function StreakFlame({ days }: { days: number }) {
+function StreakFlameLive() {
+  const { isSignedIn } = useAuth();
+  const { data } = api.stats.getStreak.useQuery(undefined, {
+    enabled: !!isSignedIn,
+    refetchOnWindowFocus: true,
+  });
+  const days = data?.current ?? 0;
+  const label =
+    days === 0
+      ? "No streak yet"
+      : `${days} ${days === 1 ? "Day" : "Days"} Streak`;
   return (
     <div className="flex items-center gap-2 rounded-md px-3 py-2">
-      <Flame className="h-4 w-4 text-warning" strokeWidth={2} />
-      <span className="text-[13px] font-medium text-fg">
-        {days} Day Streak
+      <Flame
+        className={cn(
+          "h-4 w-4",
+          days === 0 ? "text-fg-muted" : "text-warning",
+        )}
+        strokeWidth={2}
+      />
+      <span
+        className={cn(
+          "text-[13px] font-medium",
+          days === 0 ? "text-fg-muted" : "text-fg",
+        )}
+      >
+        {label}
       </span>
     </div>
   );
