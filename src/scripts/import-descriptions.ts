@@ -194,6 +194,15 @@ async function main() {
   const LC_QUERY =
     "query q($slug: String!) { question(titleSlug: $slug) { content title difficulty } }";
 
+  // Print a heartbeat every N slugs so a 4-minute LC sweep doesn't look hung.
+  const pending = lcCandidates.filter((r) => !r.hasDesc || force).length;
+  const skipping = lcCandidates.length - pending;
+  console.log(
+    `→ LeetCode: ${pending} to fetch, ${skipping} already have descriptions (skipping)`,
+  );
+  const startedAt = Date.now();
+  let processed = 0;
+
   for (const row of lcCandidates) {
     if (row.hasDesc && !force) {
       stats.skipped++;
@@ -231,6 +240,16 @@ async function main() {
       stats.failed++;
       const msg = err instanceof Error ? err.message : "unknown";
       console.warn(`  ⚠ LeetCode "${lcSlug}" failed: ${msg}`);
+    }
+    processed++;
+    // Heartbeat every 25 slugs with an ETA so silent stretches don't look hung.
+    if (processed % 25 === 0 || processed === pending) {
+      const elapsed = (Date.now() - startedAt) / 1000;
+      const rate = processed / Math.max(elapsed, 0.001);
+      const eta = Math.max(0, (pending - processed) / rate);
+      console.log(
+        `  … ${processed}/${pending} fetched · ${elapsed.toFixed(0)}s elapsed · ~${eta.toFixed(0)}s left`,
+      );
     }
     await sleep(500); // ≤ 1 request / 500ms so we don't hammer LC
   }
