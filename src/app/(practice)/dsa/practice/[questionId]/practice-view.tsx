@@ -146,7 +146,6 @@ export function PracticeView({
             }}
             lessonId={meta.lessonId ?? ""}
             sheetId={meta.sheetId ?? ""}
-            showFullscreen={false}
           />
         </section>
       </div>

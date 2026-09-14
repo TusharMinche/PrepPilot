@@ -1,16 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { Tabs } from "@base-ui-components/react/tabs";
-import { ChevronDown, FileText, TerminalSquare } from "lucide-react";
+import {
+  ChevronDown,
+  ExternalLink,
+  FileText,
+  TerminalSquare,
+} from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { api } from "@/trpc/react";
 import { DifficultyPill } from "@/components/ui/difficulty-pill";
 import { ToggleCheck } from "@/components/ui/toggle-check";
-import { Button } from "@/components/ui/button";
-import { PracticeTerminal } from "@/components/dsa/practice-terminal";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 export type QuestionRowData = {
   question_id: string;
@@ -206,6 +210,13 @@ export function QuestionRow({
   );
 }
 
+/**
+ * Drawer body — notes + approach only. The code editor lives on the
+ * fullscreen practice route (`/dsa/practice/[questionId]`), reached via
+ * the Practice Terminal button in the header of this drawer. The cramped
+ * in-drawer terminal we used to render here was removed in favor of that
+ * dedicated view.
+ */
 function QuestionDrawer({
   q,
   lessonId,
@@ -217,54 +228,25 @@ function QuestionDrawer({
 }) {
   return (
     <div className="border-t border-outline-subtle bg-surface p-4">
-      <Tabs.Root defaultValue="notes">
-        <Tabs.List className="relative mb-4 flex items-center gap-1 border-b border-outline-subtle">
-          <DrawerTab value="notes" icon={<FileText className="h-3.5 w-3.5" />}>
-            Notes &amp; Approach
-          </DrawerTab>
-          <DrawerTab
-            value="terminal"
-            icon={<TerminalSquare className="h-3.5 w-3.5" />}
-          >
-            Practice Terminal
-          </DrawerTab>
-        </Tabs.List>
-
-        <Tabs.Panel value="notes">
-          <NotesPanel q={q} lessonId={lessonId} sheetId={sheetId} />
-        </Tabs.Panel>
-
-        {/* keepMounted preserves the editor + output across tab switches. */}
-        <Tabs.Panel value="terminal" keepMounted>
-          <PracticeTerminal q={q} lessonId={lessonId} sheetId={sheetId} />
-        </Tabs.Panel>
-      </Tabs.Root>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-[13px] font-medium text-fg-variant">
+          <FileText className="h-3.5 w-3.5" strokeWidth={1.75} />
+          Notes &amp; Approach
+        </div>
+        <Link
+          href={`/dsa/practice/${q.question_id}`}
+          className={cn(
+            buttonVariants({ variant: "primary", size: "sm" }),
+            "shrink-0",
+          )}
+        >
+          <TerminalSquare className="h-3.5 w-3.5" strokeWidth={2} />
+          Practice Terminal
+          <ExternalLink className="h-3 w-3 opacity-70" strokeWidth={2} />
+        </Link>
+      </div>
+      <NotesPanel q={q} lessonId={lessonId} sheetId={sheetId} />
     </div>
-  );
-}
-
-function DrawerTab({
-  value,
-  icon,
-  children,
-}: {
-  value: string;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <Tabs.Tab
-      value={value}
-      className={cn(
-        "-mb-px flex items-center gap-1.5 border-b-2 border-transparent px-3 py-2 text-[13px] font-medium text-fg-muted",
-        "[transition:color_var(--dur-hover)_var(--ease-out),border-color_var(--dur-hover)_var(--ease-out)]",
-        "hover:text-fg-variant",
-        "data-[selected]:border-primary data-[selected]:text-fg",
-      )}
-    >
-      {icon}
-      {children}
-    </Tabs.Tab>
   );
 }
 

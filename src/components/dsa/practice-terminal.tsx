@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import CodeMirror, {
   keymap,
   Prec,
@@ -14,7 +13,7 @@ import { java } from "@codemirror/lang-java";
 import { javascript } from "@codemirror/lang-javascript";
 import { go } from "@codemirror/lang-go";
 import { useTheme } from "next-themes";
-import { Loader2, Maximize2, Play, Save } from "lucide-react";
+import { Loader2, Play, Save } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { api } from "@/trpc/react";
@@ -66,13 +65,15 @@ function isMacPlatform() {
   return /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 }
 
+/**
+ * The full code-execution surface. Now rendered ONLY on the fullscreen
+ * practice route (`/dsa/practice/[questionId]`) — the cramped in-drawer
+ * variant was removed because it was too small to actually solve in.
+ */
 export function PracticeTerminal({
   q,
   lessonId,
   sheetId,
-  // Shown in the drawer (opens the fullscreen page); hidden on the fullscreen
-  // page itself, where it would just reload the same route.
-  showFullscreen = true,
 }: {
   q: {
     question_id: string;
@@ -82,7 +83,6 @@ export function PracticeTerminal({
   };
   lessonId: string;
   sheetId: string;
-  showFullscreen?: boolean;
 }) {
   const [code, setCode] = useState(q.code_snippet ?? "");
   const [stdin, setStdin] = useState(q.stdin ?? "");
@@ -221,16 +221,6 @@ export function PracticeTerminal({
         </select>
 
         <div className="ml-auto flex items-center gap-2">
-          {showFullscreen && (
-            <Link
-              href={`/dsa/practice/${q.question_id}`}
-              title="Open in fullscreen"
-              aria-label="Open in fullscreen"
-              className="grid h-8 w-8 place-items-center rounded-md border border-outline-subtle bg-surface-container text-fg-variant [transition:color_var(--dur-hover)_var(--ease-out),background-color_var(--dur-hover)_var(--ease-out),transform_var(--dur-press)_var(--ease-out)] hover:bg-surface-container-high hover:text-fg active:scale-[0.97]"
-            >
-              <Maximize2 className="h-3.5 w-3.5" strokeWidth={2} />
-            </Link>
-          )}
           <Button
             size="sm"
             variant="primary"
