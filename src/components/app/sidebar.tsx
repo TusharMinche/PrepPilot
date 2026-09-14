@@ -15,9 +15,11 @@ import {
   Settings,
   LifeBuoy,
   Flame,
+  RotateCcw,
 } from "lucide-react";
-import { UserButton } from "@clerk/nextjs";
+import { UserButton, useAuth } from "@clerk/nextjs";
 import { cn } from "@/lib/utils";
+import { api } from "@/trpc/react";
 
 /*
  * Sidebar — a single shared active pill slides between items using
@@ -30,6 +32,7 @@ import { cn } from "@/lib/utils";
 const nav = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/dsa", label: "DSA Tracker", icon: Code2 },
+  { href: "/dsa/revise", label: "Revision", icon: RotateCcw, badge: "revision" },
   { href: "/system-design", label: "System Design", icon: Network },
   { href: "/mock", label: "Mock Interview", icon: Mic },
   { href: "/roadmap", label: "Roadmap", icon: Map },
@@ -61,8 +64,11 @@ export function Sidebar() {
         {nav.map((item) => (
           <NavItem
             key={item.href}
-            {...item}
-            active={pathname.startsWith(item.href)}
+            href={item.href}
+            label={item.label}
+            icon={item.icon}
+            active={isActive(pathname, item.href)}
+            badge={"badge" in item ? item.badge : undefined}
           />
         ))}
 
@@ -71,8 +77,10 @@ export function Sidebar() {
         {nav2.map((item) => (
           <NavItem
             key={item.href}
-            {...item}
-            active={pathname.startsWith(item.href)}
+            href={item.href}
+            label={item.label}
+            icon={item.icon}
+            active={isActive(pathname, item.href)}
           />
         ))}
       </nav>
@@ -102,16 +110,34 @@ export function Sidebar() {
   );
 }
 
+/**
+ * Match a nav href against the current pathname with longest-prefix wins so a
+ * sub-route (e.g. /dsa/revise) doesn't also light up its parent (/dsa).
+ *
+ * Rule: an item is active if pathname equals it exactly, or starts with it
+ * followed by "/" — AND no OTHER nav entry has a longer matching prefix.
+ * We approximate that here by treating exact "/dsa" as active only when the
+ * pathname is "/dsa" itself, not any deeper.
+ */
+function isActive(pathname: string, href: string) {
+  if (pathname === href) return true;
+  // "/dsa" should NOT match "/dsa/revise" (revise has its own nav item)
+  if (href === "/dsa") return false;
+  return pathname.startsWith(href + "/");
+}
+
 function NavItem({
   href,
   label,
   icon: Icon,
   active,
+  badge,
 }: {
   href: string;
   label: string;
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   active: boolean;
+  badge?: "revision";
 }) {
   return (
     <Link
@@ -129,11 +155,41 @@ function NavItem({
           transition={{ type: "spring", bounce: 0, duration: 0.28 }}
         />
       )}
-      <span className="relative z-10 flex items-center gap-3">
+      <span className="relative z-10 flex flex-1 items-center gap-3">
         <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-        <span>{label}</span>
+        <span className="flex-1">{label}</span>
+        {badge === "revision" ? <RevisionBadge active={active} /> : null}
       </span>
     </Link>
+  );
+}
+
+/**
+ * Live count next to the Revision nav item. Fetches lazily via tRPC; only
+ * rendered once we have a signed-in Clerk session so the fetch doesn't 401
+ * on the marketing page (where the sidebar isn't shown anyway, but the
+ * guard is cheap defense in depth).
+ */
+function RevisionBadge({ active }: { active: boolean }) {
+  const { isSignedIn } = useAuth();
+  const { data } = api.dsa.revision.getCount.useQuery(undefined, {
+    enabled: !!isSignedIn,
+    refetchOnWindowFocus: true,
+  });
+  const count = data?.count ?? 0;
+  if (count === 0) return null;
+
+  return (
+    <span
+      className={cn(
+        "min-w-[20px] rounded-full px-1.5 text-center text-[10px] font-semibold tabular-nums",
+        active
+          ? "bg-warning/25 text-warning"
+          : "bg-warning/20 text-warning",
+      )}
+    >
+      {count >= (data?.cap ?? 10) ? `${data?.cap ?? 10}+` : count}
+    </span>
   );
 }
 

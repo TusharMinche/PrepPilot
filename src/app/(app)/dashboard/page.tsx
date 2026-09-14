@@ -1,6 +1,7 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { Flame, Target, Clock3, Sparkles } from "lucide-react";
+import { Flame, Target, Sparkles } from "lucide-react";
 import { StatCard } from "@/components/app/stat-card";
+import { RevisionDueStat } from "@/components/app/revision-due-stat";
 import { StaggerReveal } from "@/components/marketing/reveal";
 
 const iconClass = "h-4 w-4";
@@ -45,13 +46,7 @@ export default async function DashboardPage() {
           value={0}
           hint="+0% vs last week"
         />
-        <StatCard
-          icon={<Clock3 className={iconClass} strokeWidth={1.75} />}
-          label="Revision due"
-          value={0}
-          hint="Nothing due today"
-          accent="warning"
-        />
+        <RevisionDueStat />
         <StatCard
           icon={<Sparkles className={iconClass} strokeWidth={1.75} />}
           label="Readiness score"

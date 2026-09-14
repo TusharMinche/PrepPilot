@@ -538,8 +538,128 @@ const questionRouter = createTRPCRouter({
     }),
 });
 
+// ─────────────────────────────────────────────────────────────
+// Revision — surfaces today's queue via three time-based rules
+// (see PROJECT.md §7). Computed on request, no materialization:
+//   Rule 1 (flag)  revise=true AND last_touched_at < now - 7d
+//   Rule 2 (week)  solved 6–8 days ago
+//   Rule 3 (month) solved 28–32 days ago
+// Deduped by question_id (earliest signal wins), oldest first, capped at 10.
+// ─────────────────────────────────────────────────────────────
+
+const REVISION_CAP = 10;
+
+/**
+ * Shared CTE that produces the deduped set of due question_ids for a user.
+ * Sourced from three rule branches; DISTINCT ON keeps the earliest signal
+ * per question so a re-triggered rule doesn't crowd out an older one.
+ */
+function dueQuestionsCte(userId: string) {
+  return sql`
+    WITH rule1 AS (
+      SELECT question_id, 'flag'::text AS rule, revise_flagged_at AS signal_at
+      FROM user_question_progress
+      WHERE user_id = ${userId}
+        AND revise = TRUE
+        AND last_touched_at < NOW() - INTERVAL '7 days'
+    ),
+    rule2 AS (
+      SELECT question_id, 'week'::text AS rule, solved_at AS signal_at
+      FROM user_question_progress
+      WHERE user_id = ${userId}
+        AND solved = TRUE
+        AND solved_at::date BETWEEN CURRENT_DATE - INTERVAL '8 days' AND CURRENT_DATE - INTERVAL '6 days'
+    ),
+    rule3 AS (
+      SELECT question_id, 'month'::text AS rule, solved_at AS signal_at
+      FROM user_question_progress
+      WHERE user_id = ${userId}
+        AND solved = TRUE
+        AND solved_at::date BETWEEN CURRENT_DATE - INTERVAL '32 days' AND CURRENT_DATE - INTERVAL '28 days'
+    ),
+    all_rules AS (
+      SELECT * FROM rule1 UNION ALL SELECT * FROM rule2 UNION ALL SELECT * FROM rule3
+    ),
+    deduped AS (
+      SELECT DISTINCT ON (question_id) question_id, rule, signal_at
+      FROM all_rules
+      ORDER BY question_id, signal_at ASC
+    )
+  `;
+}
+
+const revisionRouter = createTRPCRouter({
+  /**
+   * Cheap COUNT for badges (sidebar, dashboard). Capped at the display cap so
+   * "10+" callers can distinguish exactly-10 from more-than-10.
+   */
+  getCount: protectedProcedure.query(async ({ ctx }) => {
+    const cte = dueQuestionsCte(ctx.user.id);
+    const [row] = await ctx.db.execute<{ count: number }>(sql`
+      ${cte}
+      SELECT COUNT(*)::int AS count FROM deduped
+    `);
+    return { count: Number(row?.count ?? 0), cap: REVISION_CAP };
+  }),
+
+  /**
+   * Full list of up to REVISION_CAP items for the /dsa/revise route. Each row
+   * carries question meta + which rule fired + how long ago so the UI can say
+   * "solved 7 days ago" without recomputing on the client.
+   */
+  getToday: protectedProcedure.query(async ({ ctx }) => {
+    const cte = dueQuestionsCte(ctx.user.id);
+    const rows = await ctx.db.execute<{
+      question_id: string;
+      title: string;
+      slug: string;
+      difficulty: "easy" | "medium" | "hard";
+      tags: string[] | null;
+      leetcode_url: string | null;
+      gfg_url: string | null;
+      coding_ninjas_url: string | null;
+      rule: "flag" | "week" | "month";
+      signal_at: Date;
+      solved: boolean;
+      revise: boolean;
+      // Sheet slug for a "back to sheet" link when the user finishes revising.
+      sheet_slug: string | null;
+    }>(sql`
+      ${cte}
+      SELECT
+        d.question_id,
+        q.title,
+        q.slug,
+        q.difficulty,
+        q.tags,
+        q.leetcode_url,
+        q.gfg_url,
+        q.coding_ninjas_url,
+        d.rule,
+        d.signal_at,
+        uqp.solved,
+        uqp.revise,
+        (
+          SELECT s.slug FROM sheet_questions sq
+          JOIN sheets s ON s.id = sq.sheet_id
+          WHERE sq.question_id = d.question_id
+          ORDER BY s.name ASC
+          LIMIT 1
+        ) AS sheet_slug
+      FROM deduped d
+      JOIN questions q ON q.id = d.question_id
+      JOIN user_question_progress uqp
+        ON uqp.question_id = d.question_id AND uqp.user_id = ${ctx.user.id}
+      ORDER BY d.signal_at ASC
+      LIMIT ${REVISION_CAP}
+    `);
+    return [...rows];
+  }),
+});
+
 export const dsaRouter = createTRPCRouter({
   sheet: sheetRouter,
   lesson: lessonRouter,
   question: questionRouter,
+  revision: revisionRouter,
 });
