@@ -341,39 +341,85 @@ export const roadmapItems = pgTable(
 // Mock interviews
 // ─────────────────────────────────────────────────────────────
 
-export const mockInterviews = pgTable("mock_interviews", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  mode: mockModeEnum("mode").notNull(),
-  companyId: uuid("company_id").references(() => companies.id, {
-    onDelete: "set null",
-  }),
-  topic: text("topic"),
-  role: text("role"),
-  durationMin: integer("duration_min"),
-  status: mockStatusEnum("status").default("scheduled").notNull(),
-  startedAt: timestamp("started_at", { withTimezone: true }),
-  endedAt: timestamp("ended_at", { withTimezone: true }),
-  transcript: jsonb("transcript").$type<
-    Array<{ role: "interviewer" | "candidate"; text: string; ts: number }>
-  >(),
-  audioUrl: text("audio_url"),
-  feedback: jsonb("feedback").$type<{
-    correctness: number;
-    communication: number;
-    optimality: number;
-    edgeCases: number;
-    verdict: string;
-    summary: string;
-    rubric: Array<{ criterion: string; score: number; note: string; quote?: string }>;
-  }>(),
-  overallScore: integer("overall_score"),
-  weakTopics: text("weak_topics").array().default([]),
-  suggestedQuestionIds: uuid("suggested_question_ids").array().default([]),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-});
+export type MockTranscriptEntry = {
+  role: "interviewer" | "candidate";
+  text: string;
+  ts: number;
+  // "hint" marks an explicit Ask-for-hint exchange; "code" marks a candidate
+  // turn that carried a code snapshot. Plain chat turns omit it.
+  kind?: "hint" | "code";
+};
+
+export type MockFeedback = {
+  correctness: number;
+  communication: number;
+  optimality: number;
+  edgeCases: number;
+  verdict: string; // "Likely pass" | "Borderline" | "Needs work"
+  summary: string;
+  rubric: Array<{
+    criterion: string;
+    score: number;
+    note: string;
+    quote?: string;
+    notes?: string[]; // up to 3 bullet points for the rubric card
+  }>;
+};
+
+export const mockInterviews = pgTable(
+  "mock_interviews",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    mode: mockModeEnum("mode").notNull(),
+    companyId: uuid("company_id").references(() => companies.id, {
+      onDelete: "set null",
+    }),
+    topic: text("topic"),
+    role: text("role"),
+    durationMin: integer("duration_min"),
+    status: mockStatusEnum("status").default("scheduled").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    transcript: jsonb("transcript").$type<MockTranscriptEntry[]>(),
+    audioUrl: text("audio_url"),
+    feedback: jsonb("feedback").$type<MockFeedback>(),
+    overallScore: integer("overall_score"),
+    weakTopics: text("weak_topics").array().default([]),
+    suggestedQuestionIds: uuid("suggested_question_ids").array().default([]),
+
+    // The single problem this mock was run on. Nullable only so a deleted
+    // question doesn't take the mock history with it.
+    questionId: uuid("question_id").references(() => questions.id, {
+      onDelete: "set null",
+    }),
+    // AI-written statement for questions with no imported description (most of
+    // them — only a handful have one). Null when the stored description is used.
+    problemStatement: jsonb("problem_statement").$type<{
+      statement: string;
+      examples: Array<{ input: string; output: string; explanation?: string }>;
+      constraints: string[];
+    }>(),
+    // Last code snapshot the candidate shared (sent with a message or on end).
+    // Feeds the feedback pass — the transcript alone can't judge correctness.
+    finalCode: text("final_code"),
+    language: text("language"),
+    // Audit trail + cost tracking for the AI provider that ran the session.
+    modelName: text("model_name"),
+    usageTokensIn: integer("usage_tokens_in").default(0).notNull(),
+    usageTokensOut: integer("usage_tokens_out").default(0).notNull(),
+    endedReason: text("ended_reason"), // user_ended | time_up | cancelled | error
+    // Set once the weak topics have been pushed into the Revise flag, so a
+    // reload of the feedback page doesn't re-flag (and the UI can show "Added").
+    weakTopicsAppliedAt: timestamp("weak_topics_applied_at", { withTimezone: true }),
+    reviseAddedCount: integer("revise_added_count"),
+
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("mock_interviews_user_created_idx").on(t.userId, t.createdAt)],
+);
 
 // ─────────────────────────────────────────────────────────────
 // Revision queue (materialized per day, per user)

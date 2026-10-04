@@ -3,7 +3,8 @@
 import { useTheme } from "next-themes";
 import { AnimatePresence, motion } from "motion/react";
 import { Bell, Moon, Play, Search, Sun } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 /*
  * Topbar — floating chrome as a material.
@@ -70,10 +71,10 @@ export function Topbar({ title }: { title?: string }) {
           </div>
         </Button>
 
-        <Button size="md" className="ml-1">
+        <Link href="/mock" className={buttonVariants({ size: "md", className: "ml-1" })}>
           <Play className="h-3.5 w-3.5" strokeWidth={2} />
           Start mock
-        </Button>
+        </Link>
       </div>
     </header>
   );
