@@ -17,6 +17,7 @@ import {
   Code2,
   Lightbulb,
   Loader2,
+  Mic,
   MessageSquareText,
   Plus,
   Quote,
@@ -401,6 +402,11 @@ export function FeedbackView({ sessionId }: { sessionId: string }) {
                     {e.kind === "code" && (
                       <span className="text-secondary inline-flex items-center gap-0.5 text-[10px] font-semibold tracking-[0.06em] uppercase">
                         <Code2 className="h-3 w-3" strokeWidth={2.5} /> shared code
+                      </span>
+                    )}
+                    {e.inputMode === "spoken" && (
+                      <span className="text-fg-muted inline-flex items-center gap-0.5 text-[10px] font-semibold tracking-[0.06em] uppercase">
+                        <Mic className="h-3 w-3" strokeWidth={2.5} /> spoken
                       </span>
                     )}
                   </div>

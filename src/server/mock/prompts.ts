@@ -106,7 +106,9 @@ Your tone is encouraging but rigorous. You should:
 - If time is nearly up, steer toward wrapping up: complexity, edge cases, then close.
 - End the interview with a brief closing statement, never a score or verdict.
 
-Reply in plain conversational text: 1–3 sentences per turn, no markdown headings, no bullet lists, no code blocks longer than a line. Speak as the interviewer only — never write the candidate's lines.`;
+Some candidate turns are dictated through browser speech recognition and may contain mis-heard words (e.g. "oh of n" for O(n), "hash mat" for hash map). Interpret them charitably and never comment on transcription errors.
+
+Your replies may be read aloud by text-to-speech, so write them to be heard: reply in plain conversational text: 1–3 sentences per turn, no markdown headings, no bullet lists, no code blocks longer than a line. Speak as the interviewer only — never write the candidate's lines.`;
 }
 
 /** Instruction for the very first turn (used by `mock.start`). */
@@ -171,6 +173,40 @@ HINT TURN: the candidate just asked for a hint. Your entire reply this turn must
  * `live` is appended to the final candidate turn only — the model always
  * sees the *current* editor state, without paying for every old snapshot.
  */
+// ── Interview phases (voice call + text) ─────────────────────────
+
+/**
+ * Hidden control marker: the interviewer ends a reply with it when the
+ * approach is approved and the candidate should start coding. The stream
+ * route strips it before anything is shown, spoken or saved.
+ */
+export const START_CODING_MARKER = "[[START_CODING]]";
+/** Tolerant match — models sometimes space or case it differently. */
+export const START_CODING_RE = /\[\[\s*START[\s_-]*CODING\s*\]\]/gi;
+
+export type InterviewPhase = "discuss" | "coding" | "review";
+
+function phaseInstruction(phase: InterviewPhase): string {
+  switch (phase) {
+    case "discuss":
+      return `
+
+PHASE: approach discussion. Don't over-probe: as soon as the candidate has described a correct approach and stated its time complexity (and it is optimal, or they've justified the trade-off), that is enough — real interviewers move to coding after a few exchanges. At that moment, tell them in one sentence to go ahead and code it, and end that reply with exactly ${START_CODING_MARKER}. Never use the marker while the approach is still wrong, vague, or missing its complexity.`;
+    case "coding":
+      return `
+
+PHASE: the candidate is writing code right now and paused to ask you something. Answer in one short sentence and let them get back to coding. Do not review the code yet. Do not output ${START_CODING_MARKER}.`;
+    case "review":
+      return `
+
+PHASE: code review. The candidate has finished coding. Review what they wrote: point out bugs as questions, ask them to dry-run an example, probe time and space complexity and edge cases. Do not output ${START_CODING_MARKER}.`;
+  }
+}
+
+const VOICE_CALL_STYLE = `
+
+This is a live VOICE CALL: everything you say is spoken aloud and the candidate replies by talking. Keep every reply to one or two short spoken sentences and ask one question at a time. No lists, no code, no symbols that read badly aloud.`;
+
 export function buildInterviewerMessages(
   ctx: InterviewContext,
   transcript: MockTranscriptEntry[],
@@ -179,6 +215,8 @@ export function buildInterviewerMessages(
     code?: string | null;
     language?: string | null;
     hint?: boolean;
+    phase?: InterviewPhase;
+    voiceCall?: boolean;
   },
 ): ChatMessage[] {
   const turns: ChatMessage[] = [
@@ -210,7 +248,11 @@ export function buildInterviewerMessages(
   if (last.role === "user") last.content += `\n\n${extras.join("\n\n")}`;
   else turns.push({ role: "user", content: extras.join("\n\n") });
 
-  const system = interviewerSystemPrompt(ctx) + (live.hint ? HINT_SYSTEM_OVERRIDE : "");
+  const system =
+    interviewerSystemPrompt(ctx) +
+    phaseInstruction(live.phase ?? "discuss") +
+    (live.voiceCall ? VOICE_CALL_STYLE : "") +
+    (live.hint ? HINT_SYSTEM_OVERRIDE : "");
   return [{ role: "system", content: system }, ...turns];
 }
 
@@ -247,7 +289,7 @@ export function feedbackMessages(
       (e) =>
         `${e.role === "interviewer" ? "Interviewer" : "Candidate"}${
           e.kind === "hint" ? " (hint)" : ""
-        }: ${e.text}`,
+        }${e.inputMode === "spoken" ? " (spoken)" : ""}: ${e.text}`,
     )
     .join("\n");
 
@@ -276,6 +318,7 @@ Score the candidate on four criteria, 0–100 each:
 - optimality: did they reach the optimal time/space complexity and state it correctly?
 - edgeCases: did they identify and handle edge cases (empty input, duplicates, bounds, overflow…)?
 Hints the candidate asked for should lower the relevant scores modestly.
+Lines marked "(spoken)" were dictated via speech recognition: ignore transcription errors and filler words when scoring communication — judge the substance of what they explained.
 
 For each criterion give: "score", "note" (one-sentence improvement note), "notes" (exactly 3 short bullet observations, positive or negative), and "quote" (one line copied verbatim from the transcript as evidence, or null if nothing fits).
 

@@ -1,7 +1,8 @@
 /**
  * POST /api/mock/stream — one interviewer turn, streamed as Server-Sent Events.
  *
- * Body: { sessionId, kind: "message" | "hint", text?, code?, language? }
+ * Body: { sessionId, kind: "message" | "hint", text?, code?, language?,
+ *         inputMode?: "spoken" | "typed", phase?, voiceCall?, signal? }
  *
  * Flow:
  *   1. Clerk auth → app user; session must be theirs and in_progress, under
@@ -9,7 +10,10 @@
  *      JSON with a 4xx before any streaming starts.
  *   2. Append the candidate turn (atomic JSONB append) + code snapshot.
  *   3. Stream the model's reply: `data: {"type":"delta","text":…}` frames,
- *      then `{"type":"done"}` — or `{"type":"error","message":…}`.
+ *      then `{"type":"done", phase?}` — or `{"type":"error","message":…}`.
+ *      The hidden [[START_CODING]] marker is filtered out of the stream;
+ *      when it appeared, `done` carries `phase: "coding"`. A 429 before any
+ *      text triggers one automatic retry (`{"type":"status"}` meanwhile).
  *   4. On completion, append the interviewer turn + add token usage.
  *
  * The AI call is NOT tied to the client connection: if the tab closes
@@ -22,7 +26,7 @@ import { db } from "@/db";
 import type { MockTranscriptEntry } from "@/db/schema";
 import { ensureUser } from "@/server/user";
 import { AiError, streamChat } from "@/server/ai";
-import { buildInterviewerMessages } from "@/server/mock/prompts";
+import { START_CODING_RE, buildInterviewerMessages } from "@/server/mock/prompts";
 import {
   MAX_TURNS,
   addUsage,
@@ -43,6 +47,13 @@ const bodySchema = z.object({
   text: z.string().trim().max(4000).optional(),
   code: z.string().max(MAX_CODE_CHARS).optional(),
   language: z.string().max(40).optional(),
+  // Composer turns only: dictated via push-to-talk vs typed.
+  inputMode: z.enum(["spoken", "typed"]).optional(),
+  // Interview phase the client is in (drives the interviewer's behaviour),
+  // whether this is the continuous voice call, and phase signals.
+  phase: z.enum(["discuss", "coding", "review"]).optional(),
+  voiceCall: z.boolean().optional(),
+  signal: z.enum(["done_coding"]).optional(),
 });
 
 // One in-flight turn per session (double-send / two tabs). In-memory, like
@@ -50,6 +61,45 @@ const bodySchema = z.object({
 const inFlight = new Set<string>();
 
 const HINT_TEXT = "Could I get a hint?";
+const RATE_LIMIT_RETRY_MS = 4000;
+
+/**
+ * Strips the hidden start-coding marker out of a streamed reply. A marker
+ * can arrive split across deltas ("[[START_" + "CODING]]"), so any trailing
+ * text that could still become one is held back until the next delta (or
+ * the end of the stream) settles it.
+ */
+function createMarkerFilter() {
+  let held = "";
+  let found = false;
+  const strip = (t: string) =>
+    t.replace(START_CODING_RE, () => {
+      found = true;
+      return "";
+    });
+  return {
+    push(delta: string): string {
+      const text = strip(held + delta);
+      const open = text.lastIndexOf("[[");
+      const cut =
+        open !== -1 && !text.includes("]]", open)
+          ? open
+          : text.endsWith("[")
+            ? text.length - 1
+            : text.length;
+      held = text.slice(cut);
+      return text.slice(0, cut);
+    },
+    flush(): string {
+      const rest = strip(held);
+      held = "";
+      return rest;
+    },
+    get found() {
+      return found;
+    },
+  };
+}
 
 function jsonError(status: number, message: string, code?: string) {
   return Response.json({ error: message, code }, { status });
@@ -109,6 +159,10 @@ export async function POST(req: Request) {
         : codeChanged
           ? { kind: "code" as const }
           : {}),
+      ...(body.kind === "message" && body.inputMode
+        ? { inputMode: body.inputMode }
+        : {}),
+      ...(body.signal ? { signal: body.signal } : {}),
     };
     await appendTranscript(db, session.id, [candidate]);
     if (body.code !== undefined) {
@@ -129,6 +183,8 @@ export async function POST(req: Request) {
         code: body.code ?? session.finalCode,
         language: body.language ?? session.language,
         hint: body.kind === "hint",
+        phase: body.phase,
+        voiceCall: body.voiceCall,
       },
     );
 
@@ -146,21 +202,55 @@ export async function POST(req: Request) {
         };
 
         try {
-          for await (const ev of streamChat({ messages, maxTokens: 2048 })) {
-            if (ev.type === "delta") {
-              send({ type: "delta", text: ev.text });
-            } else {
-              const text = ev.text || "Go on — I'm listening.";
-              await appendTranscript(db, session.id, [
-                {
-                  role: "interviewer",
+          const marker = createMarkerFilter();
+          let emitted = false;
+          // One automatic retry when the (free-tier) provider rate-limits us
+          // before any text went out — a voice call shouldn't just die.
+          for (let attempt = 0; ; attempt++) {
+            try {
+              for await (const ev of streamChat({ messages, maxTokens: 2048 })) {
+                if (ev.type === "delta") {
+                  const safe = marker.push(ev.text);
+                  if (safe) {
+                    emitted = true;
+                    send({ type: "delta", text: safe });
+                  }
+                  continue;
+                }
+                const tail = marker.flush();
+                if (tail) send({ type: "delta", text: tail });
+                const startCoding = marker.found && body.phase !== "coding";
+                const text =
+                  ev.text.replace(START_CODING_RE, "").trim() ||
+                  (startCoding
+                    ? "Sounds good — go ahead and code it up."
+                    : "Go on — I'm listening.");
+                await appendTranscript(db, session.id, [
+                  {
+                    role: "interviewer",
+                    text,
+                    ts: Date.now(),
+                    ...(body.kind === "hint" ? { kind: "hint" as const } : {}),
+                    ...(startCoding ? { signal: "start_coding" as const } : {}),
+                  },
+                ]);
+                await addUsage(db, session.id, ev.usage);
+                send({
+                  type: "done",
                   text,
-                  ts: Date.now(),
-                  ...(body.kind === "hint" ? { kind: "hint" as const } : {}),
-                },
-              ]);
-              await addUsage(db, session.id, ev.usage);
-              send({ type: "done", text });
+                  ...(startCoding ? { phase: "coding" } : {}),
+                });
+              }
+              break;
+            } catch (err) {
+              const retryable =
+                err instanceof AiError &&
+                err.status === 429 &&
+                !emitted &&
+                attempt === 0;
+              if (!retryable) throw err;
+              send({ type: "status", message: "retrying" });
+              await new Promise((r) => setTimeout(r, RATE_LIMIT_RETRY_MS));
             }
           }
         } catch (err) {

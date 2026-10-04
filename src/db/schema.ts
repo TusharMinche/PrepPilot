@@ -348,6 +348,14 @@ export type MockTranscriptEntry = {
   // "hint" marks an explicit Ask-for-hint exchange; "code" marks a candidate
   // turn that carried a code snapshot. Plain chat turns omit it.
   kind?: "hint" | "code";
+  // Candidate turns only: "spoken" = dictated via push-to-talk (speech
+  // recognition, may contain mis-hearings), "typed" = typed in the composer.
+  // JSONB, so older transcripts without it stay valid — no migration.
+  inputMode?: "spoken" | "typed";
+  // Interview-phase markers. "start_coding" on the interviewer turn that
+  // approved the approach; "done_coding" on the candidate's I'm-done turn.
+  // Lets the voice call restore its phase after a reload.
+  signal?: "start_coding" | "done_coding";
 };
 
 export type MockFeedback = {

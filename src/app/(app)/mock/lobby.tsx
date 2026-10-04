@@ -24,6 +24,11 @@ import { DifficultyPill } from "@/components/ui/difficulty-pill";
 import { CompanyLogo } from "@/components/mock/company-logo";
 import { HistoryGrid } from "@/components/mock/history-grid";
 import { mockTitle } from "@/lib/mock-format";
+import { useCallModePref } from "@/lib/use-voice-pref";
+import {
+  STT_BLOCK_MESSAGE,
+  useSpeechSupport,
+} from "@/components/mock/voice-controller";
 
 type Mode = "company" | "progress";
 type Role = "sde1" | "sde2" | "senior";
@@ -345,16 +350,7 @@ export function MockLobby() {
       <div className="border-outline-subtle bg-surface-container flex flex-wrap items-end gap-6 rounded-[14px] border p-5">
         <div>
           <FieldLabel>Format</FieldLabel>
-          <div className="flex gap-1.5">
-            <Chip active>
-              <Type className="h-3.5 w-3.5" strokeWidth={2} />
-              Text
-            </Chip>
-            <Chip disabled title="Phase 2">
-              <Mic className="h-3.5 w-3.5" strokeWidth={2} />
-              Voice · soon
-            </Chip>
-          </div>
+          <FormatPicker />
         </div>
         <div>
           <FieldLabel>Time budget</FieldLabel>
@@ -414,6 +410,74 @@ export function MockLobby() {
 }
 
 // ── Small pieces ─────────────────────────────────────────────────
+
+/**
+ * Text chat vs Voice call. Persisted; the live room reads it and offers a
+ * switch either way mid-interview. Voice call needs speech recognition
+ * (not Firefox/Brave) — unavailable browsers stay on Text with a reason.
+ */
+function FormatPicker() {
+  const { format, setFormat } = useCallModePref();
+  const support = useSpeechSupport();
+  const callAvailable = support.stt && support.tts;
+  const value = format === "call" && callAvailable ? "call" : "text";
+
+  const note =
+    value === "call"
+      ? "Talk like a real interview — the mic stays open and the interviewer answers out loud. It pauses while you code. Headphones recommended."
+      : support.sttBlocked === "brave"
+        ? "Chat by typing (AI voice available inside). Brave blocks speech recognition — use Chrome, Edge or Safari for a voice call."
+        : support.sttBlocked
+          ? "Chat by typing. Voice calls need Chrome, Edge or Safari."
+          : "Chat by typing. You can switch to a voice call inside the room any time.";
+
+  return (
+    <div className="space-y-1.5">
+      <div className="border-outline-subtle bg-surface-container-low inline-flex rounded-md border p-0.5">
+        {(
+          [
+            { v: "text", label: "Text", Icon: Type, disabled: false },
+            { v: "call", label: "Voice call", Icon: Mic, disabled: !callAvailable },
+          ] as const
+        ).map(({ v, label, Icon, disabled }) => (
+          <button
+            key={v}
+            type="button"
+            disabled={disabled}
+            aria-pressed={value === v}
+            title={
+              disabled && support.sttBlocked
+                ? STT_BLOCK_MESSAGE[support.sttBlocked]
+                : undefined
+            }
+            onClick={() => setFormat(v)}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1 text-[13px] font-medium",
+              "[transition:background-color_var(--dur-hover)_var(--ease-out),color_var(--dur-hover)_var(--ease-out),transform_var(--dur-press)_var(--ease-out)] active:scale-[0.97]",
+              "disabled:cursor-not-allowed disabled:opacity-50",
+              value === v
+                ? "bg-surface-container-highest text-fg shadow-[0_1px_2px_rgba(0,0,0,0.2)]"
+                : "text-fg-muted hover:text-fg",
+            )}
+          >
+            <Icon className="h-3.5 w-3.5" strokeWidth={2} />
+            {label}
+          </button>
+        ))}
+      </div>
+      <p
+        className="text-fg-muted max-w-[300px] text-[11.5px] leading-snug"
+        title={
+          value === "text" && support.sttBlocked
+            ? STT_BLOCK_MESSAGE[support.sttBlocked]
+            : undefined
+        }
+      >
+        {note}
+      </p>
+    </div>
+  );
+}
 
 function ModeCard({
   active,
