@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import type { inferRouterOutputs } from "@trpc/server";
 import { ArrowLeft, AlertCircle } from "lucide-react";
@@ -10,6 +10,7 @@ import { api } from "@/trpc/react";
 import { DifficultyPill } from "@/components/ui/difficulty-pill";
 import { ToggleCheck } from "@/components/ui/toggle-check";
 import { PracticeTerminal } from "@/components/dsa/practice-terminal";
+import { SplitHandle, usePersistedSplit } from "@/components/ui/split-handle";
 
 type Outputs = inferRouterOutputs<AppRouter>;
 type Meta = Outputs["dsa"]["question"]["getById"];
@@ -39,6 +40,10 @@ export function PracticeView({
       toast.error(e.message);
     },
   });
+
+  // Draggable divider between statement and terminal, remembered per user.
+  const colsRef = useRef<HTMLDivElement>(null);
+  const colSplit = usePersistedSplit("preppilot:practice:cols", 55, { min: 30, max: 75 });
 
   const backHref = meta.sheetSlug ? `/dsa/${meta.sheetSlug}` : "/dsa";
 
@@ -97,9 +102,12 @@ export function PracticeView({
       </header>
 
       {/* ── Two panes (independent scroll, page never scrolls) ─ */}
-      <div className="flex min-h-0 flex-1">
-        {/* Left — problem statement (55%) */}
-        <section className="min-h-0 w-[55%] overflow-y-auto bg-surface px-6 py-5">
+      <div ref={colsRef} className="flex min-h-0 flex-1">
+        {/* Left — problem statement (resizable, default 55%) */}
+        <section
+          className="min-h-0 shrink-0 overflow-y-auto bg-surface px-6 py-5"
+          style={{ width: `${colSplit.value}%` }}
+        >
           {description.hasDescription ? (
             <div
               className="prose"
@@ -132,11 +140,16 @@ export function PracticeView({
           )}
         </section>
 
-        {/* Divider — col-resize affordance (not draggable this step) */}
-        <div className="w-px shrink-0 cursor-col-resize bg-outline-subtle" />
+        {/* Divider — drag to resize, double-click to reset */}
+        <SplitHandle
+          direction="horizontal"
+          containerRef={colsRef}
+          split={colSplit}
+          label="Resize problem and terminal panes"
+        />
 
-        {/* Right — practice terminal (45%) */}
-        <section className="min-h-0 w-[45%] overflow-y-auto bg-surface-container-low px-4 py-4">
+        {/* Right — practice terminal (takes the rest) */}
+        <section className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-surface-container-low px-4 py-4">
           <PracticeTerminal
             q={{
               question_id: meta.questionId,

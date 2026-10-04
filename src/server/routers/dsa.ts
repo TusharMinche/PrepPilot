@@ -32,39 +32,17 @@ import {
   userQuestionProgress,
 } from "@/db/schema";
 import { run as runPiston } from "../piston";
+import { slidingWindowLimiter } from "../rate-limit";
 
 const idInput = z.object({ id: z.string().uuid() });
 const questionIdInput = z.object({ questionId: z.string().uuid() });
 
-// ─────────────────────────────────────────────────────────────
-// Practice-terminal rate limit
-//
-// Max 5 runs per user per rolling 30s window. In-memory only — fine for the
-// single-process dev server; a horizontally-scaled deploy would each keep
-// their own window.
-// TODO(prod): move rate limit to Redis so it holds across instances.
-// ─────────────────────────────────────────────────────────────
-const RUN_WINDOW_MS = 30_000;
-const RUN_MAX = 5;
-const runTimestamps = new Map<string, number[]>();
+// Practice-terminal rate limit: max 5 runs per user per rolling 30s window.
+// Exported so the mock room's Run button shares the same budget.
+export const takeRunToken = slidingWindowLimiter(30_000, 5);
 
-/** Returns true if the user is within their run budget (and records the run). */
-function takeRunToken(userId: string): boolean {
-  const now = Date.now();
-  const recent = (runTimestamps.get(userId) ?? []).filter(
-    (t) => now - t < RUN_WINDOW_MS,
-  );
-  if (recent.length >= RUN_MAX) {
-    runTimestamps.set(userId, recent);
-    return false;
-  }
-  recent.push(now);
-  runTimestamps.set(userId, recent);
-  return true;
-}
-
-const MAX_CODE_CHARS = 20_000;
-const MAX_STDIN_CHARS = 5_000;
+export const MAX_CODE_CHARS = 20_000;
+export const MAX_STDIN_CHARS = 5_000;
 
 // ─────────────────────────────────────────────────────────────
 // Sheet

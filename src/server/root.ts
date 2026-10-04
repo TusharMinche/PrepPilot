@@ -3,6 +3,7 @@ import { createTRPCRouter, publicProcedure } from "./trpc";
 import { dsaRouter } from "./routers/dsa";
 import { statsRouter } from "./routers/stats";
 import { notificationsRouter } from "./routers/notifications";
+import { mockRouter } from "./routers/mock";
 
 /**
  * Root router. Register feature routers here as we build them
@@ -19,6 +20,7 @@ export const appRouter = createTRPCRouter({
   dsa: dsaRouter,
   stats: statsRouter,
   notifications: notificationsRouter,
+  mock: mockRouter,
 });
 
 export type AppRouter = typeof appRouter;

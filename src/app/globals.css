@@ -177,6 +177,19 @@
   }
 }
 
+/* Voice waveform bars (mock room). Scale-only so it stays on the compositor;
+   the reduced-motion block below freezes it, and the component swaps in a
+   static icon for that case. */
+@keyframes voice-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
 /* Reduced motion — keep opacity/color for comprehension, kill movement.
    Apple: reduced motion isn't zero motion, just a gentler equivalent. */
 @media (prefers-reduced-motion: reduce) {

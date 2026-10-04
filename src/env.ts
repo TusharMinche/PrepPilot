@@ -20,6 +20,23 @@ const schema = z.object({
   ANTHROPIC_API_KEY: z.string().optional(),
   OPENAI_API_KEY: z.string().optional(),
 
+  // Mock interviewer — any OpenAI-compatible chat endpoint. Defaults to
+  // Google Gemini's free tier (key from https://aistudio.google.com/apikey).
+  // Swap to Groq / OpenRouter / Ollama by changing the base URL + model.
+  // Without AI_API_KEY the mock lobby shows a setup blocker instead of 500ing.
+  AI_API_KEY: z.string().optional(),
+  AI_BASE_URL: z
+    .string()
+    .url()
+    .default("https://generativelanguage.googleapis.com/v1beta/openai"),
+  MOCK_MODEL: z.string().default("gemini-2.5-flash"),
+  // Optional `reasoning_effort` hint for thinking models ("none" | "low" |
+  // "medium" | "high"). Left unset by default so providers that reject the
+  // param (most non-reasoning models) still work.
+  MOCK_REASONING_EFFORT: z.string().optional(),
+  MOCK_MAX_PER_DAY: z.coerce.number().int().positive().default(10),
+  MOCK_HARD_TIMEOUT_MIN: z.coerce.number().int().positive().default(60),
+
   // Code execution (Piston). Optional — falls back to the free public
   // instance. Point at a self-hosted Piston later for rate-limit headroom.
   PISTON_URL: z.string().url().default("https://emkc.org/api/v2/piston"),
