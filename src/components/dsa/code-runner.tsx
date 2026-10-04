@@ -177,46 +177,50 @@ export function CodeRunner({
       </div>
 
       {/* Editor (left) + IO (right) */}
-      <div className="grid gap-3 lg:grid-cols-5">
-        {/* Code editor — 60% */}
-        <div className="border-outline-subtle overflow-hidden rounded-md border lg:col-span-3">
-          <CodeMirror
-            value={code}
-            onChange={onCodeChange}
-            extensions={extensions}
-            theme={editorTheme}
-            height={editorHeight}
-            basicSetup={{
-              lineNumbers: true,
-              highlightActiveLine: true,
-              foldGutter: false,
-            }}
-            placeholder="# write code, ⌘⏎ to run"
-            className="text-[12.5px]"
-          />
-        </div>
-
-        {/* Stdin + Output — 40% */}
-        <div className="flex flex-col gap-3 lg:col-span-2">
-          <label className="block">
-            <div className="text-fg-muted mb-1.5 text-[10px] font-semibold tracking-[0.06em] uppercase">
-              Stdin
-            </div>
-            <textarea
-              value={stdin}
-              onChange={(e) => onStdinChange(e.target.value)}
-              rows={6}
-              spellCheck={false}
-              placeholder="Input passed to your program…"
-              className="border-outline-subtle bg-surface-lowest text-fg placeholder:text-fg-muted focus:border-outline w-full resize-none rounded-md border px-3 py-2 font-mono text-[12px] focus:outline-none"
+      {/* Container query, not viewport: the pane is user-resizable, so the
+          editor/IO split follows the pane's own width (side by side ≥ 36rem). */}
+      <div className="@container">
+        <div className="grid gap-3 @xl:grid-cols-5">
+          {/* Code editor — 60% */}
+          <div className="border-outline-subtle overflow-hidden rounded-md border @xl:col-span-3">
+            <CodeMirror
+              value={code}
+              onChange={onCodeChange}
+              extensions={extensions}
+              theme={editorTheme}
+              height={editorHeight}
+              basicSetup={{
+                lineNumbers: true,
+                highlightActiveLine: true,
+                foldGutter: false,
+              }}
+              placeholder="# write code, ⌘⏎ to run"
+              className="text-[12.5px]"
             />
-          </label>
+          </div>
 
-          <div className="flex min-h-0 flex-1 flex-col">
-            <div className="text-fg-muted mb-1.5 text-[10px] font-semibold tracking-[0.06em] uppercase">
-              Output
+          {/* Stdin + Output — 40% */}
+          <div className="flex flex-col gap-3 @xl:col-span-2">
+            <label className="block">
+              <div className="text-fg-muted mb-1.5 text-[10px] font-semibold tracking-[0.06em] uppercase">
+                Stdin
+              </div>
+              <textarea
+                value={stdin}
+                onChange={(e) => onStdinChange(e.target.value)}
+                rows={6}
+                spellCheck={false}
+                placeholder="Input passed to your program…"
+                className="border-outline-subtle bg-surface-lowest text-fg placeholder:text-fg-muted focus:border-outline w-full resize-none rounded-md border px-3 py-2 font-mono text-[12px] focus:outline-none"
+              />
+            </label>
+
+            <div className="flex min-h-0 flex-1 flex-col">
+              <div className="text-fg-muted mb-1.5 text-[10px] font-semibold tracking-[0.06em] uppercase">
+                Output
+              </div>
+              <OutputPane result={result} pending={running} />
             </div>
-            <OutputPane result={result} pending={running} />
           </div>
         </div>
       </div>
