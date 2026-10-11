@@ -45,3 +45,4 @@ design/*.zip
 skills-lock.json
 .agents/
 .claude/skills/
+.env*
