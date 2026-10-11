@@ -3,6 +3,7 @@ import { createTRPCRouter, publicProcedure } from "./trpc";
 import { dsaRouter } from "./routers/dsa";
 import { statsRouter } from "./routers/stats";
 import { notificationsRouter } from "./routers/notifications";
+import { leetcodeRouter } from "./routers/leetcode";
 import { mockRouter } from "./routers/mock";
 
 /**
@@ -20,6 +21,7 @@ export const appRouter = createTRPCRouter({
   dsa: dsaRouter,
   stats: statsRouter,
   notifications: notificationsRouter,
+  leetcode: leetcodeRouter,
   mock: mockRouter,
 });
 

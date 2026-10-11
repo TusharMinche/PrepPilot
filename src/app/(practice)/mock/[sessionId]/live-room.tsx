@@ -32,7 +32,7 @@ import { usePreferredLanguage } from "@/lib/use-preferred-language";
 import { formatClock, mockTitle } from "@/lib/mock-format";
 import { Button } from "@/components/ui/button";
 import { DifficultyPill } from "@/components/ui/difficulty-pill";
-import { CodeRunner, type RunResult } from "@/components/dsa/code-runner";
+import { CodeRunner } from "@/components/dsa/code-runner";
 import { Switch } from "@/components/ui/switch";
 import { CompanyLogo } from "@/components/mock/company-logo";
 import { MicButton } from "@/components/mock/mic-button";
@@ -122,9 +122,7 @@ export function LiveRoom({ session }: { session: Session }) {
 
   // ── Editor state ──
   const [code, setCode] = useState(session.finalCode ?? "");
-  const [stdin, setStdin] = useState("");
   const [language, setLanguage] = usePreferredLanguage(session.language);
-  const [result, setResult] = useState<RunResult | null>(null);
 
   // ── Interview phase + voice call ──
   const [phase, setPhase] = useState<InterviewPhase>(() =>
@@ -153,13 +151,6 @@ export function LiveRoom({ session }: { session: Session }) {
     max: 80,
   });
 
-  const run = api.mock.runCode.useMutation({
-    onSuccess: (res) => {
-      setResult(res);
-      if (res.exitCode === -1) toast.error(res.stderr);
-    },
-    onError: (e) => toast.error(e.message),
-  });
   const saveCode = api.mock.saveCode.useMutation();
   const end = api.mock.end.useMutation({
     onSuccess: (res) => {
@@ -189,10 +180,6 @@ export function LiveRoom({ session }: { session: Session }) {
   const callMode = format === "call" && voice.sttSupported;
   const inCall = callMode && joined;
   pttToCall.current = inCall;
-
-  const doRun = useCallback(() => {
-    run.mutate({ sessionId: session.id, language, code, stdin: stdin || undefined });
-  }, [run, session.id, language, code, stdin]);
 
   // Debounced code snapshot so a reload / resume keeps the editor.
   const firstRender = useRef(true);
@@ -906,21 +893,29 @@ export function LiveRoom({ session }: { session: Session }) {
 
         {/* Right — code (takes the rest) */}
         <section className="bg-surface-container-low min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-4">
+          {session.question?.leetcodeUrl ? (
+            <a
+              href={session.question.leetcodeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mb-3 flex items-center gap-2 rounded-md border border-primary/40 bg-primary-container/40 px-3 py-2 text-[12.5px] font-medium text-fg [transition:border-color_var(--dur-hover)_var(--ease-out),background-color_var(--dur-hover)_var(--ease-out)] hover:border-primary hover:bg-primary-container/70"
+            >
+              <ExternalLink className="h-3.5 w-3.5 text-primary" strokeWidth={2} />
+              <span className="flex-1">Open this question on LeetCode</span>
+              <span className="text-[11px] text-fg-muted">↗</span>
+            </a>
+          ) : null}
           <CodeRunner
             code={code}
             onCodeChange={setCode}
-            stdin={stdin}
-            onStdinChange={setStdin}
             language={language}
             onLanguageChange={setLanguage}
-            onRun={doRun}
-            running={run.isPending}
-            result={result}
             editorHeight="420px"
           />
           <p className="text-fg-muted mt-3 text-[11px] leading-relaxed">
-            The interviewer sees this code each time you send a message. Running it
-            stays between you and the compiler.
+            The interviewer sees this code each time you send a message. For a
+            real coding pass, hit the LeetCode link above and solve there — the
+            AC syncs back to your tracker automatically.
           </p>
         </section>
       </div>
