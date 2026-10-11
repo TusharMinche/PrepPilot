@@ -25,3 +25,8 @@ export type UserEmailData = {
   userId: string;
   type: "daily_revision" | "weekly_report" | "test";
 };
+
+/** Payload shape for the per-user LeetCode sync fanout event. */
+export type LeetcodeSyncData = {
+  userId: string;
+};

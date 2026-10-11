@@ -7,7 +7,9 @@ import { env } from "@/env";
 import { sendEmail } from "@/server/resend";
 import { DailyRevisionEmail } from "@/server/emails/daily-revision";
 import { WeeklyReportEmail } from "@/server/emails/weekly-report";
-import { inngest, type UserEmailData } from "./client";
+import { getRecentAccepted, LcError } from "@/server/leetcode";
+import { questions, sheetQuestions, userSheets, userQuestionProgress } from "@/db/schema";
+import { inngest, type UserEmailData, type LeetcodeSyncData } from "./client";
 
 /*
  * Inngest handlers.
@@ -319,8 +321,143 @@ async function loadWeeklyStats(userId: string) {
   };
 }
 
+// ─────────────────────────────────────────────────────────────
+// LeetCode sync — Cron fans out every 15 min; event-driven path lets the
+// user kick an on-demand sync (linkUsername, syncNow button).
+// Concurrency: 1 per userId so a user clicking Sync Now mid-cron doesn't
+// race the periodic job.
+// ─────────────────────────────────────────────────────────────
+
+export const leetcodeSyncAll = inngest.createFunction(
+  {
+    id: "leetcode.sync.all",
+    name: "Fan out LeetCode syncs for every linked user",
+    triggers: [{ cron: "*/15 * * * *" }],
+  },
+  async ({ step }) => {
+    const linked = await step.run("load-linked-users", async () => {
+      const rows = await db.execute<{ id: string }>(sql`
+        SELECT id FROM users WHERE leetcode_username IS NOT NULL
+      `);
+      return [...rows];
+    });
+    if (linked.length === 0) return { fanout: 0 };
+    await step.sendEvent(
+      "fan-out",
+      linked.map((r) => ({
+        name: "leetcode/sync.user" as const,
+        data: { userId: r.id },
+      })),
+    );
+    return { fanout: linked.length };
+  },
+);
+
+export const leetcodeSyncUser = inngest.createFunction(
+  {
+    id: "leetcode.sync.user",
+    name: "Pull recent LC submissions and auto-mark solved",
+    triggers: [{ event: "leetcode/sync.user" }],
+    concurrency: { limit: 1, key: "event.data.userId" },
+  },
+  async ({ event, step }) => {
+    const { userId } = event.data as LeetcodeSyncData;
+
+    const row = await step.run("load-user", async () => {
+      const [u] = await db
+        .select({
+          id: users.id,
+          username: users.leetcodeUsername,
+          lastSyncedAt: users.leetcodeLastSyncedAt,
+        })
+        .from(users)
+        .where(eq(users.id, userId));
+      return u ?? null;
+    });
+    if (!row?.username) return { skipped: "no-username" as const };
+
+    const submissions = await step.run("fetch-recent", async () => {
+      try {
+        return await getRecentAccepted(row.username!, 20);
+      } catch (err) {
+        if (err instanceof LcError && err.code === "RATE_LIMITED") {
+          // Signal the Inngest step retry — short backoff is enough for LC.
+          throw err;
+        }
+        return [] as Awaited<ReturnType<typeof getRecentAccepted>>;
+      }
+    });
+    if (submissions.length === 0) {
+      await step.run("stamp-synced", async () => {
+        await db
+          .update(users)
+          .set({ leetcodeLastSyncedAt: new Date() })
+          .where(eq(users.id, userId));
+      });
+      return { newly: 0 };
+    }
+
+    // Match submissions against questions the user is enrolled in. We join on
+    // slug (which lines up with LC's titleSlug for LC-sourced questions) +
+    // require an enrolled-sheet link to avoid auto-solving random problems.
+    const newlySolved = await step.run("mark-solved", async () => {
+      const slugs = submissions.map((s) => s.titleSlug);
+
+      const matches = await db.execute<{
+        question_id: string;
+        slug: string;
+      }>(sql`
+        SELECT DISTINCT q.id AS question_id, q.slug
+        FROM questions q
+        JOIN sheet_questions sq ON sq.question_id = q.id
+        JOIN user_sheets us ON us.sheet_id = sq.sheet_id
+        WHERE us.user_id = ${userId}
+          AND q.slug = ANY(${slugs}::text[])
+      `);
+      const bySlug = new Map(submissions.map((s) => [s.titleSlug, s]));
+
+      let newCount = 0;
+      for (const m of matches) {
+        const sub = bySlug.get(m.slug);
+        if (!sub) continue;
+        // step.run serializes step outputs to JSON, so `timestamp` arrives as
+        // an ISO string even though getRecentAccepted() returns Date. Normalize.
+        const nowIso = new Date(sub.timestamp).toISOString();
+        // Upsert: if a progress row exists and is already solved, keep its
+        // earlier solvedAt (COALESCE); if not solved yet, mark true now.
+        const [res] = await db.execute<{ inserted: boolean }>(sql`
+          INSERT INTO user_question_progress
+            (user_id, question_id, solved, solved_at, last_touched_at)
+          VALUES
+            (${userId}, ${m.question_id}, TRUE, ${nowIso}::timestamptz, ${nowIso}::timestamptz)
+          ON CONFLICT (user_id, question_id) DO UPDATE
+            SET solved = TRUE,
+                solved_at = COALESCE(user_question_progress.solved_at, ${nowIso}::timestamptz),
+                last_touched_at = ${nowIso}::timestamptz,
+                updated_at = NOW()
+            WHERE user_question_progress.solved = FALSE
+          RETURNING (user_question_progress.solved_at = ${nowIso}::timestamptz) AS inserted
+        `);
+        if (res?.inserted) newCount++;
+      }
+      return newCount;
+    });
+
+    await step.run("stamp-synced", async () => {
+      await db
+        .update(users)
+        .set({ leetcodeLastSyncedAt: new Date() })
+        .where(eq(users.id, userId));
+    });
+
+    return { newly: newlySolved, total: submissions.length };
+  },
+);
+
 export const inngestFunctions = [
   dailyRevisionCheck,
   weeklyReportCompose,
   sendUserEmail,
+  leetcodeSyncAll,
+  leetcodeSyncUser,
 ];

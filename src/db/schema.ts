@@ -77,6 +77,14 @@ export const users = pgTable("users", {
     };
   }>(),
   onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
+
+  // LeetCode link. Username is unique when set so two users can't bind the
+  // same LC profile. verifiedAt is set once the username resolves on LC's
+  // public GraphQL; lastSyncedAt is bumped by the sync worker.
+  leetcodeUsername: text("leetcode_username").unique(),
+  leetcodeVerifiedAt: timestamp("leetcode_verified_at", { withTimezone: true }),
+  leetcodeLastSyncedAt: timestamp("leetcode_last_synced_at", { withTimezone: true }),
+
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });

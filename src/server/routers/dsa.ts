@@ -31,18 +31,10 @@ import {
   userSheets,
   userQuestionProgress,
 } from "@/db/schema";
-import { run as runPiston } from "../piston";
-import { slidingWindowLimiter } from "../rate-limit";
-
 const idInput = z.object({ id: z.string().uuid() });
 const questionIdInput = z.object({ questionId: z.string().uuid() });
 
-// Practice-terminal rate limit: max 5 runs per user per rolling 30s window.
-// Exported so the mock room's Run button shares the same budget.
-export const takeRunToken = slidingWindowLimiter(30_000, 5);
-
 export const MAX_CODE_CHARS = 20_000;
-export const MAX_STDIN_CHARS = 5_000;
 
 // ─────────────────────────────────────────────────────────────
 // Sheet
@@ -346,66 +338,6 @@ const questionRouter = createTRPCRouter({
       const { questionId, ...rest } = input;
       await upsertProgress(ctx, questionId, rest);
       return { ok: true };
-    }),
-
-  /**
-   * Execute code in the practice terminal via Piston, then persist the code +
-   * stdin + language so the run's inputs survive a reload. Deliberately does
-   * NOT touch solved/revise — running is practice, not completion.
-   *
-   * Never throws for user-code errors (compile/runtime failures come back in
-   * `stderr` with `ok: false`). Only guardrail violations throw:
-   *   - over the rate limit  → TOO_MANY_REQUESTS
-   *   - code/stdin too large → BAD_REQUEST (enforced by zod below)
-   * Piston/network failures are swallowed into a soft `{ ok: false }` result.
-   */
-  runCode: protectedProcedure
-    .input(
-      questionIdInput.extend({
-        language: z.string().min(1),
-        code: z.string().max(MAX_CODE_CHARS),
-        stdin: z.string().max(MAX_STDIN_CHARS).optional(),
-      }),
-    )
-    .mutation(async ({ ctx, input }) => {
-      if (!takeRunToken(ctx.user.id)) {
-        throw new TRPCError({
-          code: "TOO_MANY_REQUESTS",
-          message: "Too many runs — wait a few seconds and try again.",
-        });
-      }
-
-      // Running implicitly saves the current code + stdin + language so the
-      // pad's state is durable. Fire-and-persist before we await Piston so a
-      // slow execution still records what the user was working on.
-      await upsertProgress(ctx, input.questionId, {
-        codeSnippet: input.code,
-        language: input.language,
-        stdin: input.stdin ?? null,
-      });
-
-      try {
-        const result = await runPiston({
-          language: input.language,
-          code: input.code,
-          stdin: input.stdin,
-        });
-        return result;
-      } catch (err) {
-        // Network / Piston-availability failures: surface as a soft error the
-        // UI shows in the output pane + toast, never a thrown RPC.
-        const message =
-          err instanceof Error ? err.message : "unknown error";
-        return {
-          stdout: "",
-          stderr: `Execution failed: ${message}`,
-          exitCode: -1,
-          timeMs: 0,
-          language: input.language,
-          version: "",
-          ok: false,
-        };
-      }
     }),
 
   /**

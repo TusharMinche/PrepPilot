@@ -13,7 +13,6 @@
  *
  * Write paths:
  *   start            — pick question, cancel any in-progress mock, AI opener
- *   runCode          — Piston run that never touches practice progress
  *   saveCode         — debounced editor snapshot (survives reload)
  *   end              — complete + generate feedback synchronously
  *   generateFeedback — retry feedback if the AI call failed during `end`
@@ -27,8 +26,7 @@ import { companies, mockInterviews, questions } from "@/db/schema";
 import { env } from "@/env";
 import type { Db } from "@/db";
 import { AiError, aiModelName, completeJson, isAiConfigured } from "../ai";
-import { run as runPiston } from "../piston";
-import { MAX_CODE_CHARS, MAX_STDIN_CHARS, takeRunToken } from "./dsa";
+import { MAX_CODE_CHARS } from "./dsa";
 import {
   pickCompanyQuestion,
   pickProgressQuestion,
@@ -421,51 +419,6 @@ export const mockRouter = createTRPCRouter({
       maxTurns: MAX_TURNS,
     };
   }),
-
-  /**
-   * Run code from the mock room. Same Piston backend + per-user budget as the
-   * practice terminal, but never writes `user_question_progress` — a mock
-   * must not overwrite the user's saved practice code or bump their streak.
-   */
-  runCode: protectedProcedure
-    .input(
-      sessionIdInput.extend({
-        language: z.string().min(1),
-        code: z.string().max(MAX_CODE_CHARS),
-        stdin: z.string().max(MAX_STDIN_CHARS).optional(),
-      }),
-    )
-    .mutation(async ({ ctx, input }) => {
-      const s = await loadOwnedSession(ctx.db, ctx.user.id, input.sessionId);
-      if (s.status !== "in_progress") {
-        throw new TRPCError({ code: "BAD_REQUEST", message: "This mock has ended." });
-      }
-      if (!takeRunToken(ctx.user.id)) {
-        throw new TRPCError({
-          code: "TOO_MANY_REQUESTS",
-          message: "Too many runs — wait a few seconds and try again.",
-        });
-      }
-      await saveCodeSnapshot(ctx.db, s.id, input.code, input.language);
-      try {
-        return await runPiston({
-          language: input.language,
-          code: input.code,
-          stdin: input.stdin,
-        });
-      } catch (err) {
-        const message = err instanceof Error ? err.message : "unknown error";
-        return {
-          stdout: "",
-          stderr: `Execution failed: ${message}`,
-          exitCode: -1,
-          timeMs: 0,
-          language: input.language,
-          version: "",
-          ok: false,
-        };
-      }
-    }),
 
   saveCode: protectedProcedure
     .input(

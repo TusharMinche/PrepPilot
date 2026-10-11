@@ -37,10 +37,6 @@ const schema = z.object({
   MOCK_MAX_PER_DAY: z.coerce.number().int().positive().default(10),
   MOCK_HARD_TIMEOUT_MIN: z.coerce.number().int().positive().default(60),
 
-  // Code execution (Piston). Optional — falls back to the free public
-  // instance. Point at a self-hosted Piston later for rate-limit headroom.
-  PISTON_URL: z.string().url().default("https://emkc.org/api/v2/piston"),
-
   // Notifications — Resend (email) + Inngest (cron / queue). All optional
   // at boot; the workers no-op when their keys aren't set so local dev
   // doesn't require external accounts.

@@ -159,6 +159,7 @@ export function PracticeView({
             }}
             lessonId={meta.lessonId ?? ""}
             sheetId={meta.sheetId ?? ""}
+            leetcodeUrl={description.leetcodeUrl}
           />
         </section>
       </div>
