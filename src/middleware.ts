@@ -1,14 +1,12 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 
-// Public routes: landing + marketing pages + Clerk auth flows + machine
-// endpoints that authenticate themselves (tRPC per-procedure, Inngest via
-// signing key in prod / open in dev).
+// Public routes: landing page + Clerk auth flows + tRPC (which checks auth
+// per procedure).
 const isPublicRoute = createRouteMatcher([
   "/",
   "/sign-in(.*)",
   "/sign-up(.*)",
   "/api/trpc(.*)", // tRPC handles auth internally per procedure
-  "/api/inngest(.*)", // Inngest CLI + Cloud POSTs here to discover + invoke
 ]);
 
 export default clerkMiddleware(async (auth, req) => {

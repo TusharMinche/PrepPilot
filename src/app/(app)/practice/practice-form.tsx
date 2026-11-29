@@ -1,0 +1,346 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Building2, Code2, FileText, Loader2, Upload, X } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { api } from "@/trpc/react";
+
+type Mode = "company" | "resume" | "dsa";
+type Difficulty = "easy" | "medium" | "hard";
+
+const MODES: { id: Mode; label: string; blurb: string; icon: typeof Building2 }[] = [
+  {
+    id: "company",
+    label: "Company",
+    blurb: "Questions in the style of a specific company.",
+    icon: Building2,
+  },
+  {
+    id: "resume",
+    label: "Resume",
+    blurb: "Questions about your projects and experience.",
+    icon: FileText,
+  },
+  {
+    id: "dsa",
+    label: "DSA",
+    blurb: "One coding problem from topics you already know.",
+    icon: Code2,
+  },
+];
+
+const COMPANY_SUGGESTIONS = ["Amazon", "Google", "Microsoft", "Meta", "Flipkart", "Atlassian"];
+const EXPERIENCE = ["Fresher", "0–2 years", "2–5 years", "5+ years"];
+const DIFFICULTY: { id: Difficulty; label: string; hint: string }[] = [
+  { id: "easy", label: "Easy", hint: "Warm-up" },
+  { id: "medium", label: "Medium", hint: "Typical round" },
+  { id: "hard", label: "Hard", hint: "Stretch" },
+];
+
+const inputClass =
+  "h-10 w-full rounded-[8px] border border-outline-subtle bg-surface-container-low px-3 text-[14px] text-fg placeholder:text-fg-muted focus:border-outline focus:outline-none";
+
+export function PracticeForm() {
+  const router = useRouter();
+  const utils = api.useUtils();
+  const [mode, setMode] = useState<Mode>("company");
+
+  // Company
+  const [company, setCompany] = useState("");
+  const [companyRole, setCompanyRole] = useState("Software Engineer");
+  const [experience, setExperience] = useState(EXPERIENCE[0]!);
+
+  // Resume
+  const [resumeRole, setResumeRole] = useState("Software Engineer");
+  const [resume, setResume] = useState<{ fileName: string; text: string } | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  // DSA
+  const [difficulty, setDifficulty] = useState<Difficulty>("medium");
+  // null until the user edits it, so the saved username can prefill the field.
+  const [leetcodeEdit, setLeetcode] = useState<string | null>(null);
+  const me = api.interview.me.useQuery();
+  const leetcode = leetcodeEdit ?? me.data?.leetcodeUsername ?? "";
+
+  const create = api.interview.create.useMutation({
+    onSuccess: async () => {
+      await utils.interview.invalidate();
+      toast.success("Interview saved. The live interview room is coming next.");
+      router.push("/dashboard");
+    },
+    onError: (err) => toast.error(err.data?.zodError ? "Check the highlighted fields." : err.message),
+  });
+
+  async function onPickFile(file: File | undefined) {
+    if (!file) return;
+    setUploading(true);
+    try {
+      const body = new FormData();
+      body.set("file", file);
+      const res = await fetch("/api/resume", { method: "POST", body });
+      const json = (await res.json()) as { text?: string; fileName?: string; error?: string };
+      if (!res.ok || !json.text) throw new Error(json.error ?? "Upload failed.");
+      setResume({ fileName: json.fileName ?? file.name, text: json.text });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Upload failed.");
+      setResume(null);
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  const canSubmit =
+    !create.isPending &&
+    (mode === "company"
+      ? company.trim() !== "" && companyRole.trim() !== ""
+      : mode === "resume"
+        ? resume !== null && resumeRole.trim() !== "" && !uploading
+        : true);
+
+  function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!canSubmit) return;
+    if (mode === "company") {
+      create.mutate({ type: "company", company, role: companyRole, experience });
+    } else if (mode === "resume" && resume) {
+      create.mutate({
+        type: "resume",
+        role: resumeRole,
+        resumeFileName: resume.fileName,
+        resumeText: resume.text,
+      });
+    } else if (mode === "dsa") {
+      create.mutate({ type: "dsa", difficulty, leetcodeUsername: leetcode.trim() || undefined });
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-5">
+      {/* Mode picker */}
+      <div role="radiogroup" aria-label="Interview type" className="grid gap-3 sm:grid-cols-3">
+        {MODES.map((m) => {
+          const active = mode === m.id;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => setMode(m.id)}
+              className={cn(
+                "rounded-[14px] border p-4 text-left [transition:border-color_var(--dur-hover)_var(--ease-out),background-color_var(--dur-hover)_var(--ease-out)]",
+                active
+                  ? "border-primary/60 bg-primary-container/40"
+                  : "border-outline-subtle bg-surface-container hover:border-outline",
+              )}
+            >
+              <m.icon
+                className={cn("h-5 w-5", active ? "text-primary" : "text-fg-muted")}
+                strokeWidth={1.75}
+              />
+              <p className="mt-3 text-[15px] font-semibold text-fg">{m.label}</p>
+              <p className="mt-0.5 text-[12px] text-fg-variant">{m.blurb}</p>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Mode-specific fields */}
+      <div className="space-y-4 rounded-[14px] border border-outline-subtle bg-surface-container p-5">
+        {mode === "company" ? (
+          <>
+            <Field label="Company" htmlFor="company">
+              <input
+                id="company"
+                className={inputClass}
+                placeholder="e.g. Amazon"
+                value={company}
+                maxLength={80}
+                onChange={(e) => setCompany(e.target.value)}
+              />
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {COMPANY_SUGGESTIONS.map((c) => (
+                  <Chip key={c} active={company === c} onClick={() => setCompany(c)}>
+                    {c}
+                  </Chip>
+                ))}
+              </div>
+            </Field>
+            <Field label="Role" htmlFor="company-role">
+              <input
+                id="company-role"
+                className={inputClass}
+                value={companyRole}
+                maxLength={80}
+                onChange={(e) => setCompanyRole(e.target.value)}
+              />
+            </Field>
+            <Field label="Experience">
+              <div className="flex flex-wrap gap-1.5">
+                {EXPERIENCE.map((x) => (
+                  <Chip key={x} active={experience === x} onClick={() => setExperience(x)}>
+                    {x}
+                  </Chip>
+                ))}
+              </div>
+            </Field>
+          </>
+        ) : mode === "resume" ? (
+          <>
+            <Field label="Resume (PDF, up to 5 MB)">
+              <input
+                ref={fileRef}
+                type="file"
+                accept="application/pdf,.pdf"
+                className="sr-only"
+                id="resume-file"
+                onChange={(e) => onPickFile(e.target.files?.[0])}
+              />
+              {resume ? (
+                <div className="flex items-center gap-3 rounded-[8px] border border-outline-subtle bg-surface-container-low px-3 py-2.5">
+                  <FileText className="h-4 w-4 text-primary" strokeWidth={1.75} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[14px] text-fg">{resume.fileName}</p>
+                    <p className="text-[12px] text-fg-muted">
+                      {resume.text.length.toLocaleString()} characters read
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Remove resume"
+                    onClick={() => setResume(null)}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              ) : (
+                <label
+                  htmlFor="resume-file"
+                  className="flex cursor-pointer flex-col items-center gap-2 rounded-[8px] border border-dashed border-outline bg-surface-container-low px-4 py-8 text-center hover:border-outline-strong"
+                >
+                  {uploading ? (
+                    <Loader2 className="h-5 w-5 animate-spin text-fg-muted" />
+                  ) : (
+                    <Upload className="h-5 w-5 text-fg-muted" strokeWidth={1.75} />
+                  )}
+                  <span className="text-[14px] text-fg">
+                    {uploading ? "Reading your resume…" : "Choose a PDF"}
+                  </span>
+                </label>
+              )}
+            </Field>
+            <Field label="Role you're preparing for" htmlFor="resume-role">
+              <input
+                id="resume-role"
+                className={inputClass}
+                value={resumeRole}
+                maxLength={80}
+                onChange={(e) => setResumeRole(e.target.value)}
+              />
+            </Field>
+          </>
+        ) : (
+          <>
+            <Field label="Difficulty">
+              <div className="grid grid-cols-3 gap-2">
+                {DIFFICULTY.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    aria-pressed={difficulty === d.id}
+                    onClick={() => setDifficulty(d.id)}
+                    className={cn(
+                      "rounded-[8px] border px-3 py-2.5 text-left",
+                      difficulty === d.id
+                        ? "border-primary/60 bg-primary-container/40"
+                        : "border-outline-subtle bg-surface-container-low hover:border-outline",
+                    )}
+                  >
+                    <p className="text-[14px] font-medium text-fg">{d.label}</p>
+                    <p className="text-[12px] text-fg-muted">{d.hint}</p>
+                  </button>
+                ))}
+              </div>
+            </Field>
+            <Field
+              label="LeetCode username (optional)"
+              htmlFor="leetcode"
+              hint="We read your solved list to choose a topic you already know."
+            >
+              <input
+                id="leetcode"
+                className={inputClass}
+                placeholder="your-leetcode-handle"
+                value={leetcode}
+                maxLength={40}
+                onChange={(e) => setLeetcode(e.target.value)}
+              />
+            </Field>
+          </>
+        )}
+      </div>
+
+      <div className="flex justify-end">
+        <Button type="submit" size="lg" disabled={!canSubmit}>
+          {create.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+          Create interview
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function Field({
+  label,
+  htmlFor,
+  hint,
+  children,
+}: {
+  label: string;
+  htmlFor?: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <label htmlFor={htmlFor} className="mb-1.5 block text-[13px] font-medium text-fg-variant">
+        {label}
+      </label>
+      {children}
+      {hint ? <p className="mt-1.5 text-[12px] text-fg-muted">{hint}</p> : null}
+    </div>
+  );
+}
+
+function Chip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        "rounded-full border px-3 py-1 text-[12px] font-medium",
+        active
+          ? "border-primary/60 bg-primary-container/50 text-on-primary-container"
+          : "border-outline-subtle text-fg-variant hover:border-outline hover:text-fg",
+      )}
+    >
+      {children}
+    </button>
+  );
+}

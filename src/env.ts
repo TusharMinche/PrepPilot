@@ -34,23 +34,6 @@ const schema = z.object({
   // "medium" | "high"). Left unset by default so providers that reject the
   // param (most non-reasoning models) still work.
   MOCK_REASONING_EFFORT: z.string().optional(),
-  MOCK_MAX_PER_DAY: z.coerce.number().int().positive().default(10),
-  MOCK_HARD_TIMEOUT_MIN: z.coerce.number().int().positive().default(60),
-
-  // Notifications — Resend (email) + Inngest (cron / queue). All optional
-  // at boot; the workers no-op when their keys aren't set so local dev
-  // doesn't require external accounts.
-  RESEND_API_KEY: z.string().optional(),
-  NOTIFICATION_FROM_EMAIL: z
-    .string()
-    .email()
-    .default("PrepPilot <onboarding@resend.dev>"),
-  INNGEST_EVENT_KEY: z.string().optional(),
-  INNGEST_SIGNING_KEY: z.string().optional(),
-
-  // App URL — used when building links inside emails. Falls back to
-  // localhost so dev links work out of the box.
-  APP_URL: z.string().url().default("http://localhost:3000"),
 });
 
 const parsed = schema.safeParse(process.env);
