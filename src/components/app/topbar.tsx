@@ -2,7 +2,7 @@
 
 import { useTheme } from "next-themes";
 import { AnimatePresence, motion } from "motion/react";
-import { Bell, Moon, Play, Search, Sun } from "lucide-react";
+import { Moon, Play, Sun } from "lucide-react";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 
@@ -25,25 +25,7 @@ export function Topbar({ title }: { title?: string }) {
         ) : null}
       </div>
 
-      {/* Search */}
-      <label className="group flex w-[420px] items-center gap-2 rounded-md border border-outline-subtle bg-surface-container-low/60 px-3 py-1.5 text-fg-muted [transition:border-color_var(--dur-hover)_var(--ease-out),background-color_var(--dur-hover)_var(--ease-out)] hover:border-outline focus-within:border-outline focus-within:bg-surface-container-low">
-        <Search className="h-4 w-4" strokeWidth={1.75} />
-        <input
-          type="text"
-          placeholder="Search problems, topics…"
-          className="flex-1 bg-transparent text-[13px] text-fg placeholder:text-fg-muted focus:outline-none"
-        />
-        <span className="rounded border border-outline-subtle bg-surface-container px-1.5 py-0.5 font-mono text-[10px] text-fg-muted">
-          ⌘K
-        </span>
-      </label>
-
       <div className="flex items-center gap-1.5">
-        <Button variant="ghost" size="icon" aria-label="Notifications" className="relative">
-          <Bell className="h-4 w-4" strokeWidth={1.75} />
-          <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-primary" />
-        </Button>
-
         {/* Theme toggle — sun/moon crossfade with a small rotate */}
         <Button
           variant="ghost"
@@ -71,9 +53,9 @@ export function Topbar({ title }: { title?: string }) {
           </div>
         </Button>
 
-        <Link href="/mock" className={buttonVariants({ size: "md", className: "ml-1" })}>
+        <Link href="/practice" className={buttonVariants({ size: "md", className: "ml-1" })}>
           <Play className="h-3.5 w-3.5" strokeWidth={2} />
-          Start mock
+          Start practice
         </Link>
       </div>
     </header>

@@ -34,23 +34,20 @@ const schema = z.object({
   // "medium" | "high"). Left unset by default so providers that reject the
   // param (most non-reasoning models) still work.
   MOCK_REASONING_EFFORT: z.string().optional(),
-  MOCK_MAX_PER_DAY: z.coerce.number().int().positive().default(10),
-  MOCK_HARD_TIMEOUT_MIN: z.coerce.number().int().positive().default(60),
 
-  // Notifications — Resend (email) + Inngest (cron / queue). All optional
-  // at boot; the workers no-op when their keys aren't set so local dev
-  // doesn't require external accounts.
-  RESEND_API_KEY: z.string().optional(),
-  NOTIFICATION_FROM_EMAIL: z
-    .string()
-    .email()
-    .default("PrepPilot <onboarding@resend.dev>"),
-  INNGEST_EVENT_KEY: z.string().optional(),
-  INNGEST_SIGNING_KEY: z.string().optional(),
-
-  // App URL — used when building links inside emails. Falls back to
-  // localhost so dev links work out of the box.
-  APP_URL: z.string().url().default("http://localhost:3000"),
+  // Live voice interviews (Gemini Live API). Uses the same AI_API_KEY —
+  // it must be a Google AI Studio key.
+  LIVE_MODEL: z.string().default("gemini-3.8-live"),
+  LIVE_VOICE: z.string().default("Kore"),
+  // Post-call feedback. Falls back to MOCK_MODEL when this one is busy.
+  FEEDBACK_MODEL: z.string().default("gemini-3.8-flash"),
+  INTERVIEW_MINUTES: z.coerce.number().int().min(5).max(60).default(15),
+  // Company research (Google Search grounding). Needs a model that supports
+  // the googleSearch tool on the free tier.
+  RESEARCH_MODEL: z.string().default("gemini-2.5-flash"),
+  // Light model for easy JSON conversions, and the last fallback when the
+  // bigger free-tier models are overloaded.
+  LITE_MODEL: z.string().default("gemini-3.5-flash-lite"),
 });
 
 const parsed = schema.safeParse(process.env);

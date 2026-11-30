@@ -1,28 +1,11 @@
-import { z } from "zod";
-import { createTRPCRouter, publicProcedure } from "./trpc";
-import { dsaRouter } from "./routers/dsa";
-import { statsRouter } from "./routers/stats";
-import { notificationsRouter } from "./routers/notifications";
-import { leetcodeRouter } from "./routers/leetcode";
-import { mockRouter } from "./routers/mock";
+import { createTRPCRouter } from "./trpc";
+import { interviewRouter } from "./routers/interview";
+import { prepRouter } from "./routers/prep";
 
-/**
- * Root router. Register feature routers here as we build them
- * (dsa, sysdesign, mock, roadmap, ...).
- */
+/** Root router. Register feature routers here. */
 export const appRouter = createTRPCRouter({
-  health: publicProcedure
-    .input(z.object({ name: z.string().optional() }).optional())
-    .query(({ input }) => ({
-      ok: true,
-      greeting: `Hello, ${input?.name ?? "world"}`,
-      ts: Date.now(),
-    })),
-  dsa: dsaRouter,
-  stats: statsRouter,
-  notifications: notificationsRouter,
-  leetcode: leetcodeRouter,
-  mock: mockRouter,
+  interview: interviewRouter,
+  prep: prepRouter,
 });
 
 export type AppRouter = typeof appRouter;

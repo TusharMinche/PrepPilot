@@ -1,52 +1,38 @@
 /**
- * Drizzle schema — mirrors §5 of PROJECT.md.
- * Keep this file the source of truth; run `pnpm db:generate` after edits.
+ * Drizzle schema. Keep this file the source of truth; run `pnpm db:push`
+ * after edits.
+ *
+ * The app has two surfaces — Dashboard and Practice. Tables: users, the
+ * interviews they take, and for company practice: shared company research
+ * (cached per company/role/level) plus each user's saved company preps.
  */
 import {
   pgTable,
   text,
   timestamp,
   integer,
-  boolean,
   jsonb,
   pgEnum,
   uuid,
   index,
   uniqueIndex,
-  primaryKey,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
+import type { RoundKind } from "@/lib/rounds";
 
 // ─────────────────────────────────────────────────────────────
 // Enums
 // ─────────────────────────────────────────────────────────────
 
-export const difficultyEnum = pgEnum("difficulty", ["easy", "medium", "hard"]);
-export const targetRoleEnum = pgEnum("target_role", [
-  "sde1",
-  "sde2",
-  "senior",
-  "staff",
-  "em",
-]);
-export const roadmapItemTypeEnum = pgEnum("roadmap_item_type", [
-  "dsa",
-  "sysdesign",
-  "mock",
-  "milestone",
-]);
-export const mockModeEnum = pgEnum("mock_mode", ["company", "progress"]);
-export const mockStatusEnum = pgEnum("mock_status", [
+/** Which Practice form the interview came from. */
+export const interviewTypeEnum = pgEnum("interview_type", ["company", "resume", "dsa"]);
+export const interviewStatusEnum = pgEnum("interview_status", [
   "scheduled",
   "in_progress",
   "completed",
   "cancelled",
 ]);
-export const notificationChannelEnum = pgEnum("notification_channel", [
-  "email",
-  "push",
-  "in_app",
-]);
+export const difficultyEnum = pgEnum("difficulty", ["easy", "medium", "hard"]);
 
 // ─────────────────────────────────────────────────────────────
 // Users
@@ -58,444 +44,158 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   name: text("name"),
   avatarUrl: text("avatar_url"),
-  targetRole: targetRoleEnum("target_role"),
-  targetCompanies: text("target_companies").array().default([]),
-  targetDate: timestamp("target_date", { withTimezone: true }),
-  hoursPerDay: integer("hours_per_day_minutes"), // stored in minutes for precision
-  timezone: text("timezone").default("UTC"),
-  notificationPrefs: jsonb("notification_prefs").$type<{
-    email: boolean;
-    push: boolean;
-    quietHoursStart?: string;
-    quietHoursEnd?: string;
-    events: {
-      dailyPlan: boolean;
-      revisionReminder: boolean;
-      weeklyReport: boolean;
-      mockReminder: boolean;
-      streakAtRisk: boolean;
-    };
-  }>(),
-  onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
-
-  // LeetCode link. Username is unique when set so two users can't bind the
-  // same LC profile. verifiedAt is set once the username resolves on LC's
-  // public GraphQL; lastSyncedAt is bumped by the sync worker.
-  leetcodeUsername: text("leetcode_username").unique(),
-  leetcodeVerifiedAt: timestamp("leetcode_verified_at", { withTimezone: true }),
-  leetcodeLastSyncedAt: timestamp("leetcode_last_synced_at", { withTimezone: true }),
-
+  // Used by DSA practice to learn which topics the user already knows.
+  leetcodeUsername: text("leetcode_username"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
 // ─────────────────────────────────────────────────────────────
-// Sheets → Steps → Lessons → Questions
+// Company research (shared cache) + company preps (per user)
 // ─────────────────────────────────────────────────────────────
 
-export const sheets = pgTable("sheets", {
+/** A question found online, with the site (and page, when known) it came from. */
+export type SourcedQuestion = { question: string; source: string; url?: string };
+
+/** One LeetCode problem from the company-wise dataset. */
+export type CompanyDsaProblem = {
+  title: string;
+  slug: string;
+  difficulty: "easy" | "medium" | "hard";
+  frequency: number; // 0-100, relative within the window
+  topics: string[];
+  window: "30d" | "3m" | "6m";
+};
+
+export type CompanyResearchData = {
+  /** 2-4 sentences on how this company's process runs for this level. */
+  overview: string;
+  rounds: Array<{ kind: RoundKind; name: string; description: string; focus: string[] }>;
+  /** CS / role fundamentals they ask about (e.g. OOP, DBMS indexing, OS). */
+  fundamentals: string[];
+  technicalQuestions: Array<SourcedQuestion & { topic: string }>;
+  lldQuestions: SourcedQuestion[];
+  hldQuestions: SourcedQuestion[];
+  behavioral: { framework: string | null; themes: string[]; questions: SourcedQuestion[] };
+  sources: Array<{ title: string; url: string }>;
+  /** From the LeetCode company-wise dataset; null when the company isn't in it. */
+  dsa: {
+    datasetCompany: string;
+    topTopics: Array<{ topic: string; share: number }>; // share 0-1, last 6 months
+    problems: CompanyDsaProblem[]; // most recent window first, by frequency
+  } | null;
+};
+
+/**
+ * What a company's interviews look like for a role + level, researched once
+ * and shared by every user who preps for the same thing.
+ */
+export const companyResearch = pgTable("company_research", {
   id: uuid("id").defaultRandom().primaryKey(),
-  slug: text("slug").notNull().unique(), // striver-a2z | neetcode-150 | blind-75
-  name: text("name").notNull(),
-  source: text("source"),
-  description: text("description"),
-  isCurated: boolean("is_curated").default(true).notNull(),
+  key: text("key").notNull().unique(), // normalised company|role|experience
+  company: text("company").notNull(),
+  role: text("role").notNull(),
+  experience: text("experience").notNull(),
+  status: text("status").$type<"pending" | "ready" | "failed">(),
+  data: jsonb("data").$type<CompanyResearchData>(),
+  error: text("error"),
+  requestedAt: timestamp("requested_at", { withTimezone: true }),
+  researchedAt: timestamp("researched_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
-export const steps = pgTable(
-  "steps",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    sheetId: uuid("sheet_id")
-      .notNull()
-      .references(() => sheets.id, { onDelete: "cascade" }),
-    order: integer("order").notNull(),
-    title: text("title").notNull(),
-    description: text("description"),
-  },
-  (t) => [uniqueIndex("steps_sheet_order_idx").on(t.sheetId, t.order)],
-);
-
-export const lessons = pgTable(
-  "lessons",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    stepId: uuid("step_id")
-      .notNull()
-      .references(() => steps.id, { onDelete: "cascade" }),
-    order: integer("order").notNull(),
-    title: text("title").notNull(),
-    description: text("description"),
-  },
-  (t) => [uniqueIndex("lessons_step_order_idx").on(t.stepId, t.order)],
-);
-
-export const questions = pgTable("questions", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  title: text("title").notNull(),
-  slug: text("slug").notNull().unique(),
-  difficulty: difficultyEnum("difficulty").notNull(),
-  tags: text("tags").array().default([]),
-  description: text("description"),
-  leetcodeUrl: text("leetcode_url"),
-  gfgUrl: text("gfg_url"),
-  takeUForwardUrl: text("takeuforward_url"),
-  codingNinjasUrl: text("coding_ninjas_url"),
-  articleUrl: text("article_url"),
-  videoUrl: text("video_url"),
-  practiceUrl: text("practice_url"),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-});
-
-export const sheetQuestions = pgTable(
-  "sheet_questions",
-  {
-    sheetId: uuid("sheet_id")
-      .notNull()
-      .references(() => sheets.id, { onDelete: "cascade" }),
-    lessonId: uuid("lesson_id")
-      .notNull()
-      .references(() => lessons.id, { onDelete: "cascade" }),
-    questionId: uuid("question_id")
-      .notNull()
-      .references(() => questions.id, { onDelete: "cascade" }),
-    order: integer("order").notNull(),
-  },
-  (t) => [
-    primaryKey({ columns: [t.sheetId, t.questionId] }),
-    index("sheet_questions_lesson_idx").on(t.lessonId, t.order),
-  ],
-);
-
-// ─────────────────────────────────────────────────────────────
-// User enrollment in sheets (any user can enroll in any peer sheet)
-// ─────────────────────────────────────────────────────────────
-
-export const userSheets = pgTable(
-  "user_sheets",
-  {
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    sheetId: uuid("sheet_id")
-      .notNull()
-      .references(() => sheets.id, { onDelete: "cascade" }),
-    enrolledAt: timestamp("enrolled_at", { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-  },
-  (t) => [primaryKey({ columns: [t.userId, t.sheetId] })],
-);
-
-// ─────────────────────────────────────────────────────────────
-// Question progress — takeuforward-style: solved + revise as booleans,
-// timestamps for the daily revision surfacing rules (see PROJECT.md §7).
-// ─────────────────────────────────────────────────────────────
-
-export const userQuestionProgress = pgTable(
-  "user_question_progress",
+/** A user's saved "I'm preparing for X" — the hub their company rounds hang off. */
+export const companyPreps = pgTable(
+  "company_preps",
   {
     id: uuid("id").defaultRandom().primaryKey(),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    questionId: uuid("question_id")
+    researchId: uuid("research_id")
       .notNull()
-      .references(() => questions.id, { onDelete: "cascade" }),
-
-    solved: boolean("solved").default(false).notNull(),
-    solvedAt: timestamp("solved_at", { withTimezone: true }),
-
-    revise: boolean("revise").default(false).notNull(),
-    reviseFlaggedAt: timestamp("revise_flagged_at", { withTimezone: true }),
-
-    lastTouchedAt: timestamp("last_touched_at", { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-
-    notes: text("notes"),
-    codeSnippet: text("code_snippet"),
-    language: text("language"),
-    // Last stdin the user ran their code against in the practice terminal.
-    // Persisted alongside the snippet so a run's inputs survive a reload.
-    stdin: text("stdin"),
-    approach: text("approach"),
-    timeComplexity: text("time_complexity"),
-    spaceComplexity: text("space_complexity"),
-
-    attempts: integer("attempts").default(0).notNull(),
-    timeSpentSec: integer("time_spent_sec").default(0).notNull(),
-
+      .references(() => companyResearch.id),
+    company: text("company").notNull(),
+    role: text("role").notNull(),
+    experience: text("experience").notNull(),
+    // Optional: makes the technical round ask about their real projects.
+    resumeFileName: text("resume_file_name"),
+    resumeText: text("resume_text"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (t) => [
-    uniqueIndex("uqp_user_question_idx").on(t.userId, t.questionId),
-    // Revision surfacing rules query these frequently
-    index("uqp_revise_flag_idx").on(t.userId, t.revise, t.lastTouchedAt),
-    index("uqp_solved_at_idx").on(t.userId, t.solved, t.solvedAt),
-  ],
+  (t) => [uniqueIndex("company_preps_user_research_idx").on(t.userId, t.researchId)],
 );
 
 // ─────────────────────────────────────────────────────────────
-// System design
+// Interviews
 // ─────────────────────────────────────────────────────────────
 
-export const systemDesignTopics = pgTable("system_design_topics", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  slug: text("slug").notNull().unique(),
-  title: text("title").notNull(),
-  category: text("category").notNull(), // fundamentals | databases | caching | messaging | case_study
-  difficulty: difficultyEnum("difficulty").notNull(),
-  contentMarkdown: text("content_markdown"),
-  resources: jsonb("resources").$type<Array<{ label: string; url: string }>>(),
-  order: integer("order").default(0).notNull(),
-});
+/** Form inputs captured when the interview was created. Shape depends on `type`. */
+export type InterviewConfig =
+  | { type: "company"; prepId: string; round: RoundKind; company: string; role: string; experience: string }
+  | { type: "resume"; role: string; resumeFileName: string; resumeText: string }
+  | { type: "dsa"; difficulty: "easy" | "medium" | "hard"; leetcodeUsername: string | null };
 
-export const userTopicProgress = pgTable(
-  "user_topic_progress",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    topicId: uuid("topic_id")
-      .notNull()
-      .references(() => systemDesignTopics.id, { onDelete: "cascade" }),
-    done: boolean("done").default(false).notNull(),
-    revise: boolean("revise").default(false).notNull(),
-    notes: text("notes"),
-    diagramUrl: text("diagram_url"),
-    lastTouchedAt: timestamp("last_touched_at", { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-    doneAt: timestamp("done_at", { withTimezone: true }),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-  },
-  (t) => [uniqueIndex("utp_user_topic_idx").on(t.userId, t.topicId)],
-);
-
-// ─────────────────────────────────────────────────────────────
-// Companies + company questions (source pool for company-mode mocks)
-// ─────────────────────────────────────────────────────────────
-
-export const companies = pgTable("companies", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  slug: text("slug").notNull().unique(),
-  name: text("name").notNull(),
-  logoUrl: text("logo_url"),
-  tier: text("tier"), // tier-1 | tier-2 | startup | fintech | ...
-  focusAreas: text("focus_areas").array().default([]),
-});
-
-export const companyQuestions = pgTable(
-  "company_questions",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    companyId: uuid("company_id")
-      .notNull()
-      .references(() => companies.id, { onDelete: "cascade" }),
-    questionId: uuid("question_id")
-      .notNull()
-      .references(() => questions.id, { onDelete: "cascade" }),
-    role: text("role"), // sde1 | sde2 | senior | ...
-    askedYear: integer("asked_year"),
-    source: text("source"), // leetcode-discuss | glassdoor | user-submitted | ...
-    frequency: integer("frequency").default(1).notNull(),
-  },
-  (t) => [
-    uniqueIndex("cq_company_question_role_idx").on(t.companyId, t.questionId, t.role),
-    index("cq_company_role_freq_idx").on(t.companyId, t.role, t.frequency),
-  ],
-);
-
-// ─────────────────────────────────────────────────────────────
-// Roadmap
-// ─────────────────────────────────────────────────────────────
-
-export const roadmaps = pgTable("roadmaps", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  name: text("name").notNull(),
-  targetCompanyId: uuid("target_company_id").references(() => companies.id, {
-    onDelete: "set null",
-  }),
-  targetDate: timestamp("target_date", { withTimezone: true }),
-  status: text("status").default("active").notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-});
-
-export const roadmapItems = pgTable(
-  "roadmap_items",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    roadmapId: uuid("roadmap_id")
-      .notNull()
-      .references(() => roadmaps.id, { onDelete: "cascade" }),
-    weekIndex: integer("week_index").notNull(),
-    type: roadmapItemTypeEnum("type").notNull(),
-    refId: uuid("ref_id"), // question | topic | company (interpretation depends on type)
-    label: text("label"),
-    priority: integer("priority").default(0).notNull(),
-    status: text("status").default("planned").notNull(),
-  },
-  (t) => [index("roadmap_items_week_idx").on(t.roadmapId, t.weekIndex)],
-);
-
-// ─────────────────────────────────────────────────────────────
-// Mock interviews
-// ─────────────────────────────────────────────────────────────
-
-export type MockTranscriptEntry = {
+/** One spoken turn, as transcribed by the live model. */
+export type TranscriptEntry = {
   role: "interviewer" | "candidate";
   text: string;
-  ts: number;
-  // "hint" marks an explicit Ask-for-hint exchange; "code" marks a candidate
-  // turn that carried a code snapshot. Plain chat turns omit it.
-  kind?: "hint" | "code";
-  // Candidate turns only: "spoken" = dictated via push-to-talk (speech
-  // recognition, may contain mis-hearings), "typed" = typed in the composer.
-  // JSONB, so older transcripts without it stay valid — no migration.
-  inputMode?: "spoken" | "typed";
-  // Interview-phase markers. "start_coding" on the interviewer turn that
-  // approved the approach; "done_coding" on the candidate's I'm-done turn.
-  // Lets the voice call restore its phase after a reload.
-  signal?: "start_coding" | "done_coding";
+  at: string; // ISO timestamp
 };
 
-export type MockFeedback = {
-  correctness: number;
-  communication: number;
-  optimality: number;
-  edgeCases: number;
-  verdict: string; // "Likely pass" | "Borderline" | "Needs work"
+/** What the interviewer plans to cover, generated before the call starts. */
+export type InterviewPlan = {
+  candidateSummary: string;
+  topics: Array<{ title: string; why: string; questions: string[] }>;
+};
+
+/** Scored feedback, generated from the transcript after the call ends. */
+export type InterviewFeedback = {
+  overallScore: number; // 0-100
+  verdict: "strong_hire" | "hire" | "lean_hire" | "no_hire";
   summary: string;
-  rubric: Array<{
-    criterion: string;
-    score: number;
-    note: string;
-    quote?: string;
-    notes?: string[]; // up to 3 bullet points for the rubric card
+  criteria: Array<{ name: string; score: number; comment: string }>; // score 1-10
+  strengths: string[];
+  improvements: string[];
+  questions: Array<{
+    question: string;
+    answerSummary: string;
+    rating: "strong" | "ok" | "weak";
+    feedback: string;
+    betterAnswer: string;
   }>;
 };
 
-export const mockInterviews = pgTable(
-  "mock_interviews",
+export const interviews = pgTable(
+  "interviews",
   {
     id: uuid("id").defaultRandom().primaryKey(),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    mode: mockModeEnum("mode").notNull(),
-    companyId: uuid("company_id").references(() => companies.id, {
-      onDelete: "set null",
-    }),
-    topic: text("topic"),
-    role: text("role"),
-    durationMin: integer("duration_min"),
-    status: mockStatusEnum("status").default("scheduled").notNull(),
+    type: interviewTypeEnum("type").notNull(),
+    status: interviewStatusEnum("status").default("scheduled").notNull(),
+    config: jsonb("config").$type<InterviewConfig>().notNull(),
+    // Set for company rounds: the prep this round belongs to.
+    prepId: uuid("prep_id").references(() => companyPreps.id, { onDelete: "cascade" }),
+    plan: jsonb("plan").$type<InterviewPlan>(),
+    transcript: jsonb("transcript").$type<TranscriptEntry[]>().default([]).notNull(),
+    endedReason: text("ended_reason"), // user_ended | interviewer_ended | time_up | error
+    // Filled in after the call by generateFeedback().
+    score: integer("score"),
+    feedback: jsonb("feedback").$type<InterviewFeedback>(),
+    feedbackStatus: text("feedback_status").$type<"pending" | "ready" | "failed" | "skipped">(),
+    feedbackRequestedAt: timestamp("feedback_requested_at", { withTimezone: true }),
+    durationSec: integer("duration_sec"),
     startedAt: timestamp("started_at", { withTimezone: true }),
     endedAt: timestamp("ended_at", { withTimezone: true }),
-    transcript: jsonb("transcript").$type<MockTranscriptEntry[]>(),
-    audioUrl: text("audio_url"),
-    feedback: jsonb("feedback").$type<MockFeedback>(),
-    overallScore: integer("overall_score"),
-    weakTopics: text("weak_topics").array().default([]),
-    suggestedQuestionIds: uuid("suggested_question_ids").array().default([]),
-
-    // The single problem this mock was run on. Nullable only so a deleted
-    // question doesn't take the mock history with it.
-    questionId: uuid("question_id").references(() => questions.id, {
-      onDelete: "set null",
-    }),
-    // AI-written statement for questions with no imported description (most of
-    // them — only a handful have one). Null when the stored description is used.
-    problemStatement: jsonb("problem_statement").$type<{
-      statement: string;
-      examples: Array<{ input: string; output: string; explanation?: string }>;
-      constraints: string[];
-    }>(),
-    // Last code snapshot the candidate shared (sent with a message or on end).
-    // Feeds the feedback pass — the transcript alone can't judge correctness.
-    finalCode: text("final_code"),
-    language: text("language"),
-    // Audit trail + cost tracking for the AI provider that ran the session.
-    modelName: text("model_name"),
-    usageTokensIn: integer("usage_tokens_in").default(0).notNull(),
-    usageTokensOut: integer("usage_tokens_out").default(0).notNull(),
-    endedReason: text("ended_reason"), // user_ended | time_up | cancelled | error
-    // Set once the weak topics have been pushed into the Revise flag, so a
-    // reload of the feedback page doesn't re-flag (and the UI can show "Added").
-    weakTopicsAppliedAt: timestamp("weak_topics_applied_at", { withTimezone: true }),
-    reviseAddedCount: integer("revise_added_count"),
-
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (t) => [index("mock_interviews_user_created_idx").on(t.userId, t.createdAt)],
-);
-
-// ─────────────────────────────────────────────────────────────
-// Revision queue (materialized per day, per user)
-// ─────────────────────────────────────────────────────────────
-
-export const revisionQueues = pgTable(
-  "revision_queues",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    date: timestamp("date", { mode: "date" }).notNull(),
-    questionIds: uuid("question_ids").array().default([]),
-    topicIds: uuid("topic_ids").array().default([]),
-    completedQuestionIds: uuid("completed_question_ids").array().default([]),
-    completedTopicIds: uuid("completed_topic_ids").array().default([]),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-  },
-  (t) => [uniqueIndex("rq_user_date_idx").on(t.userId, t.date)],
-);
-
-// ─────────────────────────────────────────────────────────────
-// Notifications
-// ─────────────────────────────────────────────────────────────
-
-export const notifications = pgTable(
-  "notifications",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    channel: notificationChannelEnum("channel").notNull(),
-    type: text("type").notNull(),
-    payload: jsonb("payload").$type<Record<string, unknown>>(),
-    scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
-    sentAt: timestamp("sent_at", { withTimezone: true }),
-    readAt: timestamp("read_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-  },
-  (t) => [index("notifications_user_unread_idx").on(t.userId, t.readAt)],
-);
-
-export const weeklyReports = pgTable(
-  "weekly_reports",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    weekStart: timestamp("week_start", { mode: "date" }).notNull(),
-    stats: jsonb("stats").$type<Record<string, unknown>>(),
-    tldr: text("tldr"),
-    highlights: text("highlights"),
-    gaps: text("gaps"),
-    nextWeekPlan: text("next_week_plan"),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-  },
-  (t) => [uniqueIndex("wr_user_week_idx").on(t.userId, t.weekStart)],
+  (t) => [
+    index("interviews_user_created_idx").on(t.userId, t.createdAt),
+    index("interviews_prep_idx").on(t.prepId),
+  ],
 );
 
 // ─────────────────────────────────────────────────────────────
@@ -503,43 +203,21 @@ export const weeklyReports = pgTable(
 // ─────────────────────────────────────────────────────────────
 
 export const usersRelations = relations(users, ({ many }) => ({
-  progress: many(userQuestionProgress),
-  topicProgress: many(userTopicProgress),
-  roadmaps: many(roadmaps),
-  mocks: many(mockInterviews),
-  enrolledSheets: many(userSheets),
+  interviews: many(interviews),
+  companyPreps: many(companyPreps),
 }));
 
-export const sheetsRelations = relations(sheets, ({ many }) => ({
-  steps: many(steps),
-  enrolledUsers: many(userSheets),
+export const interviewsRelations = relations(interviews, ({ one }) => ({
+  user: one(users, { fields: [interviews.userId], references: [users.id] }),
+  prep: one(companyPreps, { fields: [interviews.prepId], references: [companyPreps.id] }),
 }));
 
-export const stepsRelations = relations(steps, ({ one, many }) => ({
-  sheet: one(sheets, { fields: [steps.sheetId], references: [sheets.id] }),
-  lessons: many(lessons),
+export const companyResearchRelations = relations(companyResearch, ({ many }) => ({
+  preps: many(companyPreps),
 }));
 
-export const lessonsRelations = relations(lessons, ({ one, many }) => ({
-  step: one(steps, { fields: [lessons.stepId], references: [steps.id] }),
-  sheetQuestions: many(sheetQuestions),
+export const companyPrepsRelations = relations(companyPreps, ({ one, many }) => ({
+  user: one(users, { fields: [companyPreps.userId], references: [users.id] }),
+  research: one(companyResearch, { fields: [companyPreps.researchId], references: [companyResearch.id] }),
+  interviews: many(interviews),
 }));
-
-export const questionsRelations = relations(questions, ({ many }) => ({
-  sheetLinks: many(sheetQuestions),
-  companyLinks: many(companyQuestions),
-}));
-
-export const userQuestionProgressRelations = relations(
-  userQuestionProgress,
-  ({ one }) => ({
-    user: one(users, {
-      fields: [userQuestionProgress.userId],
-      references: [users.id],
-    }),
-    question: one(questions, {
-      fields: [userQuestionProgress.questionId],
-      references: [questions.id],
-    }),
-  }),
-);

@@ -58,9 +58,9 @@ type CompletionResponse = {
 
 // ── Request plumbing ─────────────────────────────────────────────
 
-function baseBody(messages: ChatMessage[], maxTokens: number) {
+function baseBody(messages: ChatMessage[], maxTokens: number, model = env.MOCK_MODEL) {
   return {
-    model: env.MOCK_MODEL,
+    model,
     messages,
     // Thinking models (Gemini 2.5) count reasoning tokens against this cap,
     // so callers pass generous limits and the prompts enforce brevity.
@@ -244,11 +244,14 @@ export async function completeJson<T>({
   schema,
   maxTokens = 4096,
   timeoutMs = 45_000,
+  model,
 }: {
   messages: ChatMessage[];
   schema: z.ZodType<T>;
   maxTokens?: number;
   timeoutMs?: number;
+  /** Override env.MOCK_MODEL for this call. */
+  model?: string;
 }): Promise<{ data: T; usage: Usage }> {
   const usage: Usage = { tokensIn: 0, tokensOut: 0 };
   let convo = messages;
@@ -257,7 +260,7 @@ export async function completeJson<T>({
   for (let attempt = 0; attempt < 2; attempt++) {
     const res = await post(
       {
-        ...baseBody(convo, maxTokens),
+        ...baseBody(convo, maxTokens, model),
         response_format: { type: "json_object" },
       },
       AbortSignal.timeout(timeoutMs),
@@ -286,4 +289,26 @@ export async function completeJson<T>({
   }
 
   throw new AiError(`AI returned malformed feedback: ${lastError.slice(0, 200)}`);
+}
+
+/**
+ * Free-tier Gemini models regularly return 503 "high demand" / 429. Try each
+ * model twice with backoff on those; move to the next model on other errors.
+ */
+export async function withModelFallback<T>(models: string[], run: (model: string) => Promise<T>): Promise<T> {
+  let last: unknown;
+  for (const model of [...new Set(models)]) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        return await run(model);
+      } catch (err) {
+        last = err;
+        const status = (err as { status?: unknown }).status;
+        const transient = status === 429 || status === 500 || status === 503 || status === 504;
+        if (!transient) break;
+        await new Promise((r) => setTimeout(r, 4000 * (attempt + 1)));
+      }
+    }
+  }
+  throw last;
 }
