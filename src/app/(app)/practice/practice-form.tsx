@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, Code2, FileText, Loader2, Upload, X } from "lucide-react";
+import Link from "next/link";
+import { Building2, ChevronRight, Code2, FileText, Loader2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -29,9 +30,9 @@ const MODES: { id: Mode; label: string; blurb: string; icon: typeof Building2; l
   {
     id: "company",
     label: "Company",
-    blurb: "Questions in the style of a specific company.",
+    blurb: "Rounds and questions a company really asks, from recent interviews.",
     icon: Building2,
-    live: false,
+    live: true,
   },
 ];
 
@@ -54,13 +55,14 @@ export function PracticeForm() {
   // Company
   const [company, setCompany] = useState("");
   const [companyRole, setCompanyRole] = useState("Software Engineer");
-  const [experience, setExperience] = useState(EXPERIENCE[0]!);
+  const [experience, setExperience] = useState(EXPERIENCE[1]!);
+  const [companyResume, setCompanyResume] = useState<{ fileName: string; text: string } | null>(null);
+  const preps = api.prep.list.useQuery();
 
   // Resume
   const [resumeRole, setResumeRole] = useState("Software Engineer");
   const [resume, setResume] = useState<{ fileName: string; text: string } | null>(null);
   const [uploading, setUploading] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
 
   // DSA
   const [difficulty, setDifficulty] = useState<Difficulty>("medium");
@@ -81,28 +83,18 @@ export function PracticeForm() {
     },
     onError: (err) => toast.error(err.data?.zodError ? "Check the highlighted fields." : err.message),
   });
-
-  async function onPickFile(file: File | undefined) {
-    if (!file) return;
-    setUploading(true);
-    try {
-      const body = new FormData();
-      body.set("file", file);
-      const res = await fetch("/api/resume", { method: "POST", body });
-      const json = (await res.json()) as { text?: string; fileName?: string; error?: string };
-      if (!res.ok || !json.text) throw new Error(json.error ?? "Upload failed.");
-      setResume({ fileName: json.fileName ?? file.name, text: json.text });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Upload failed.");
-      setResume(null);
-    } finally {
-      setUploading(false);
-      if (fileRef.current) fileRef.current.value = "";
-    }
-  }
+  const createPrep = api.prep.create.useMutation({
+    onSuccess: async ({ id }) => {
+      await utils.prep.invalidate();
+      router.push(`/practice/company/${id}`);
+    },
+    onError: (err) => toast.error(err.data?.zodError ? "Check the highlighted fields." : err.message),
+  });
+  const pending = create.isPending || createPrep.isPending;
 
   const canSubmit =
-    !create.isPending &&
+    !pending &&
+    !uploading &&
     (mode === "company"
       ? company.trim() !== "" && companyRole.trim() !== ""
       : mode === "resume"
@@ -113,7 +105,12 @@ export function PracticeForm() {
     e.preventDefault();
     if (!canSubmit) return;
     if (mode === "company") {
-      create.mutate({ type: "company", company, role: companyRole, experience });
+      createPrep.mutate({
+        company,
+        role: companyRole,
+        experience,
+        resume: companyResume ? { fileName: companyResume.fileName, text: companyResume.text } : undefined,
+      });
     } else if (mode === "resume" && resume) {
       create.mutate({
         type: "resume",
@@ -168,6 +165,33 @@ export function PracticeForm() {
       <div className="space-y-4 rounded-[14px] border border-outline-subtle bg-surface-container p-5">
         {mode === "company" ? (
           <>
+            {preps.data?.length ? (
+              <div className="-mx-5 -mt-5 mb-1 border-b border-outline-subtle px-5 py-4">
+                <p className="mb-2 text-[13px] font-medium text-fg-variant">Continue with a saved company</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {preps.data.slice(0, 6).map((p) => {
+                    const done = new Set(p.interviews.filter((i) => i.status === "completed").map((i) => i.round)).size;
+                    return (
+                      <Link
+                        key={p.id}
+                        href={`/practice/company/${p.id}`}
+                        className="flex items-center gap-3 rounded-[8px] border border-outline-subtle bg-surface-container-low px-3 py-2.5 hover:border-outline"
+                      >
+                        <Building2 className="h-4 w-4 shrink-0 text-fg-muted" strokeWidth={1.75} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[14px] font-medium text-fg">{p.company}</p>
+                          <p className="truncate text-[12px] text-fg-muted">
+                            {p.role} · {p.experience} · {done} round{done === 1 ? "" : "s"} done
+                          </p>
+                        </div>
+                        <ChevronRight className="h-4 w-4 text-fg-muted" />
+                      </Link>
+                    );
+                  })}
+                </div>
+                <p className="mt-3 text-[12px] text-fg-muted">Or set up a new one:</p>
+              </div>
+            ) : null}
             <Field label="Company" htmlFor="company">
               <input
                 id="company"
@@ -203,52 +227,22 @@ export function PracticeForm() {
                 ))}
               </div>
             </Field>
+            <Field
+              label="Resume (optional)"
+              hint="With a resume, the technical round asks about your real projects."
+            >
+              <ResumePicker
+                id="company-resume"
+                value={companyResume}
+                onChange={setCompanyResume}
+                onUploading={setUploading}
+              />
+            </Field>
           </>
         ) : mode === "resume" ? (
           <>
             <Field label="Resume (PDF, up to 5 MB)">
-              <input
-                ref={fileRef}
-                type="file"
-                accept="application/pdf,.pdf"
-                className="sr-only"
-                id="resume-file"
-                onChange={(e) => onPickFile(e.target.files?.[0])}
-              />
-              {resume ? (
-                <div className="flex items-center gap-3 rounded-[8px] border border-outline-subtle bg-surface-container-low px-3 py-2.5">
-                  <FileText className="h-4 w-4 text-primary" strokeWidth={1.75} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[14px] text-fg">{resume.fileName}</p>
-                    <p className="text-[12px] text-fg-muted">
-                      {resume.text.length.toLocaleString()} characters read
-                    </p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Remove resume"
-                    onClick={() => setResume(null)}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-              ) : (
-                <label
-                  htmlFor="resume-file"
-                  className="flex cursor-pointer flex-col items-center gap-2 rounded-[8px] border border-dashed border-outline bg-surface-container-low px-4 py-8 text-center hover:border-outline-strong"
-                >
-                  {uploading ? (
-                    <Loader2 className="h-5 w-5 animate-spin text-fg-muted" />
-                  ) : (
-                    <Upload className="h-5 w-5 text-fg-muted" strokeWidth={1.75} />
-                  )}
-                  <span className="text-[14px] text-fg">
-                    {uploading ? "Reading your resume…" : "Choose a PDF"}
-                  </span>
-                </label>
-              )}
+              <ResumePicker id="resume-file" value={resume} onChange={setResume} onUploading={setUploading} />
             </Field>
             <Field label="Role you're preparing for" htmlFor="resume-role">
               <input
@@ -303,11 +297,87 @@ export function PracticeForm() {
 
       <div className="flex justify-end">
         <Button type="submit" size="lg" disabled={!canSubmit}>
-          {create.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {mode === "resume" ? "Continue to interview" : "Create interview"}
+          {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+          {mode === "resume" ? "Continue to interview" : mode === "company" ? "See rounds" : "Create interview"}
         </Button>
       </div>
     </form>
+  );
+}
+
+type PickedResume = { fileName: string; text: string };
+
+/** PDF picker that uploads to /api/resume and hands back the extracted text. */
+function ResumePicker({
+  id,
+  value,
+  onChange,
+  onUploading,
+}: {
+  id: string;
+  value: PickedResume | null;
+  onChange: (v: PickedResume | null) => void;
+  onUploading: (v: boolean) => void;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  async function onPickFile(file: File | undefined) {
+    if (!file) return;
+    setUploading(true);
+    onUploading(true);
+    try {
+      const body = new FormData();
+      body.set("file", file);
+      const res = await fetch("/api/resume", { method: "POST", body });
+      const json = (await res.json()) as { text?: string; fileName?: string; error?: string };
+      if (!res.ok || !json.text) throw new Error(json.error ?? "Upload failed.");
+      onChange({ fileName: json.fileName ?? file.name, text: json.text });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Upload failed.");
+      onChange(null);
+    } finally {
+      setUploading(false);
+      onUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  return (
+    <>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="application/pdf,.pdf"
+        className="sr-only"
+        id={id}
+        onChange={(e) => onPickFile(e.target.files?.[0])}
+      />
+      {value ? (
+        <div className="flex items-center gap-3 rounded-[8px] border border-outline-subtle bg-surface-container-low px-3 py-2.5">
+          <FileText className="h-4 w-4 text-primary" strokeWidth={1.75} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[14px] text-fg">{value.fileName}</p>
+            <p className="text-[12px] text-fg-muted">{value.text.length.toLocaleString()} characters read</p>
+          </div>
+          <Button type="button" variant="ghost" size="icon" aria-label="Remove resume" onClick={() => onChange(null)}>
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+      ) : (
+        <label
+          htmlFor={id}
+          className="flex cursor-pointer flex-col items-center gap-2 rounded-[8px] border border-dashed border-outline bg-surface-container-low px-4 py-6 text-center hover:border-outline-strong"
+        >
+          {uploading ? (
+            <Loader2 className="h-5 w-5 animate-spin text-fg-muted" />
+          ) : (
+            <Upload className="h-5 w-5 text-fg-muted" strokeWidth={1.75} />
+          )}
+          <span className="text-[14px] text-fg">{uploading ? "Reading your resume…" : "Choose a PDF"}</span>
+        </label>
+      )}
+    </>
   );
 }
 

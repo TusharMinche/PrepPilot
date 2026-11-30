@@ -290,3 +290,25 @@ export async function completeJson<T>({
 
   throw new AiError(`AI returned malformed feedback: ${lastError.slice(0, 200)}`);
 }
+
+/**
+ * Free-tier Gemini models regularly return 503 "high demand" / 429. Try each
+ * model twice with backoff on those; move to the next model on other errors.
+ */
+export async function withModelFallback<T>(models: string[], run: (model: string) => Promise<T>): Promise<T> {
+  let last: unknown;
+  for (const model of [...new Set(models)]) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        return await run(model);
+      } catch (err) {
+        last = err;
+        const status = (err as { status?: unknown }).status;
+        const transient = status === 429 || status === 500 || status === 503 || status === 504;
+        if (!transient) break;
+        await new Promise((r) => setTimeout(r, 4000 * (attempt + 1)));
+      }
+    }
+  }
+  throw last;
+}

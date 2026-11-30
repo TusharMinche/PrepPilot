@@ -2,8 +2,9 @@
  * Drizzle schema. Keep this file the source of truth; run `pnpm db:push`
  * after edits.
  *
- * The app has two surfaces — Dashboard and Practice — so the schema is just
- * users + the interviews they start from the Practice form.
+ * The app has two surfaces — Dashboard and Practice. Tables: users, the
+ * interviews they take, and for company practice: shared company research
+ * (cached per company/role/level) plus each user's saved company preps.
  */
 import {
   pgTable,
@@ -14,8 +15,10 @@ import {
   pgEnum,
   uuid,
   index,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
+import type { RoundKind } from "@/lib/rounds";
 
 // ─────────────────────────────────────────────────────────────
 // Enums
@@ -48,12 +51,89 @@ export const users = pgTable("users", {
 });
 
 // ─────────────────────────────────────────────────────────────
+// Company research (shared cache) + company preps (per user)
+// ─────────────────────────────────────────────────────────────
+
+/** A question found online, with the site (and page, when known) it came from. */
+export type SourcedQuestion = { question: string; source: string; url?: string };
+
+/** One LeetCode problem from the company-wise dataset. */
+export type CompanyDsaProblem = {
+  title: string;
+  slug: string;
+  difficulty: "easy" | "medium" | "hard";
+  frequency: number; // 0-100, relative within the window
+  topics: string[];
+  window: "30d" | "3m" | "6m";
+};
+
+export type CompanyResearchData = {
+  /** 2-4 sentences on how this company's process runs for this level. */
+  overview: string;
+  rounds: Array<{ kind: RoundKind; name: string; description: string; focus: string[] }>;
+  /** CS / role fundamentals they ask about (e.g. OOP, DBMS indexing, OS). */
+  fundamentals: string[];
+  technicalQuestions: Array<SourcedQuestion & { topic: string }>;
+  lldQuestions: SourcedQuestion[];
+  hldQuestions: SourcedQuestion[];
+  behavioral: { framework: string | null; themes: string[]; questions: SourcedQuestion[] };
+  sources: Array<{ title: string; url: string }>;
+  /** From the LeetCode company-wise dataset; null when the company isn't in it. */
+  dsa: {
+    datasetCompany: string;
+    topTopics: Array<{ topic: string; share: number }>; // share 0-1, last 6 months
+    problems: CompanyDsaProblem[]; // most recent window first, by frequency
+  } | null;
+};
+
+/**
+ * What a company's interviews look like for a role + level, researched once
+ * and shared by every user who preps for the same thing.
+ */
+export const companyResearch = pgTable("company_research", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  key: text("key").notNull().unique(), // normalised company|role|experience
+  company: text("company").notNull(),
+  role: text("role").notNull(),
+  experience: text("experience").notNull(),
+  status: text("status").$type<"pending" | "ready" | "failed">(),
+  data: jsonb("data").$type<CompanyResearchData>(),
+  error: text("error"),
+  requestedAt: timestamp("requested_at", { withTimezone: true }),
+  researchedAt: timestamp("researched_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** A user's saved "I'm preparing for X" — the hub their company rounds hang off. */
+export const companyPreps = pgTable(
+  "company_preps",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    researchId: uuid("research_id")
+      .notNull()
+      .references(() => companyResearch.id),
+    company: text("company").notNull(),
+    role: text("role").notNull(),
+    experience: text("experience").notNull(),
+    // Optional: makes the technical round ask about their real projects.
+    resumeFileName: text("resume_file_name"),
+    resumeText: text("resume_text"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("company_preps_user_research_idx").on(t.userId, t.researchId)],
+);
+
+// ─────────────────────────────────────────────────────────────
 // Interviews
 // ─────────────────────────────────────────────────────────────
 
 /** Form inputs captured when the interview was created. Shape depends on `type`. */
 export type InterviewConfig =
-  | { type: "company"; company: string; role: string; experience: string }
+  | { type: "company"; prepId: string; round: RoundKind; company: string; role: string; experience: string }
   | { type: "resume"; role: string; resumeFileName: string; resumeText: string }
   | { type: "dsa"; difficulty: "easy" | "medium" | "hard"; leetcodeUsername: string | null };
 
@@ -97,6 +177,8 @@ export const interviews = pgTable(
     type: interviewTypeEnum("type").notNull(),
     status: interviewStatusEnum("status").default("scheduled").notNull(),
     config: jsonb("config").$type<InterviewConfig>().notNull(),
+    // Set for company rounds: the prep this round belongs to.
+    prepId: uuid("prep_id").references(() => companyPreps.id, { onDelete: "cascade" }),
     plan: jsonb("plan").$type<InterviewPlan>(),
     transcript: jsonb("transcript").$type<TranscriptEntry[]>().default([]).notNull(),
     endedReason: text("ended_reason"), // user_ended | interviewer_ended | time_up | error
@@ -110,7 +192,10 @@ export const interviews = pgTable(
     endedAt: timestamp("ended_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (t) => [index("interviews_user_created_idx").on(t.userId, t.createdAt)],
+  (t) => [
+    index("interviews_user_created_idx").on(t.userId, t.createdAt),
+    index("interviews_prep_idx").on(t.prepId),
+  ],
 );
 
 // ─────────────────────────────────────────────────────────────
@@ -119,8 +204,20 @@ export const interviews = pgTable(
 
 export const usersRelations = relations(users, ({ many }) => ({
   interviews: many(interviews),
+  companyPreps: many(companyPreps),
 }));
 
 export const interviewsRelations = relations(interviews, ({ one }) => ({
   user: one(users, { fields: [interviews.userId], references: [users.id] }),
+  prep: one(companyPreps, { fields: [interviews.prepId], references: [companyPreps.id] }),
+}));
+
+export const companyResearchRelations = relations(companyResearch, ({ many }) => ({
+  preps: many(companyPreps),
+}));
+
+export const companyPrepsRelations = relations(companyPreps, ({ one, many }) => ({
+  user: one(users, { fields: [companyPreps.userId], references: [users.id] }),
+  research: one(companyResearch, { fields: [companyPreps.researchId], references: [companyResearch.id] }),
+  interviews: many(interviews),
 }));

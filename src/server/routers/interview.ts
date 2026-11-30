@@ -2,8 +2,9 @@
  * Interviews — created from the Practice form, summarised on the Dashboard.
  *
  * Lifecycle: create (scheduled) → start (in_progress, live token) →
- * appendTranscript while talking → end (completed). Only resume interviews
- * have a live room so far. Score / feedback come from a later step.
+ * appendTranscript while talking → end (completed) → feedback in the
+ * background. Resume interviews are created here; company rounds are
+ * created from their prep (see routers/prep.ts).
  */
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
@@ -15,7 +16,7 @@ import { createTRPCRouter, protectedProcedure } from "../trpc";
 import { after } from "next/server";
 import { createLiveToken } from "../interview/live";
 import { claimFeedbackJob, generateFeedback } from "../interview/feedback";
-import { buildResumePlan, resumeInstructions } from "../interview/resume";
+import { buildInstructions, buildPlan, isLive } from "../interview/plans";
 
 type InterviewRow = typeof interviews.$inferSelect;
 
@@ -44,7 +45,7 @@ async function finish(db: Db, row: InterviewRow, reason: string) {
 }
 
 /** Start feedback generation after the response is sent (no-op if already running/done). */
-async function queueFeedback(id: string) {
+export async function queueFeedback(id: string) {
   if (await claimFeedbackJob(id)) after(() => generateFeedback(id));
 }
 
@@ -52,12 +53,6 @@ async function queueFeedback(id: string) {
 export const MAX_RESUME_CHARS = 20_000;
 
 const createInput = z.discriminatedUnion("type", [
-  z.object({
-    type: z.literal("company"),
-    company: z.string().trim().min(1, "Enter a company").max(80),
-    role: z.string().trim().min(1, "Enter a role").max(80),
-    experience: z.string().trim().min(1).max(40),
-  }),
   z.object({
     type: z.literal("resume"),
     role: z.string().trim().min(1, "Enter a role").max(80),
@@ -147,9 +142,9 @@ export const interviewRouter = createTRPCRouter({
     .input(z.object({ id: z.string().uuid() }))
     .mutation(async ({ ctx, input }) => {
       const row = await loadOwned(ctx.db, ctx.user.id, input.id);
-      if (row.plan || row.config.type !== "resume" || row.status !== "scheduled") return { ready: true };
+      if (row.plan || !isLive(row.config) || row.status !== "scheduled") return { ready: true };
       try {
-        const plan = await buildResumePlan(row.config.resumeText, row.config.role);
+        const plan = await buildPlan(ctx.db, row);
         await ctx.db
           .update(interviews)
           .set({ plan })
@@ -170,8 +165,8 @@ export const interviewRouter = createTRPCRouter({
     .input(z.object({ id: z.string().uuid() }))
     .mutation(async ({ ctx, input }) => {
       const row = await loadOwned(ctx.db, ctx.user.id, input.id);
-      if (row.config.type !== "resume") {
-        throw new TRPCError({ code: "BAD_REQUEST", message: "Only resume interviews are live so far." });
+      if (!isLive(row.config)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "This round doesn't have a live room yet." });
       }
       if (row.status === "completed" || row.status === "cancelled") {
         throw new TRPCError({ code: "BAD_REQUEST", message: "This interview has already ended." });
@@ -183,13 +178,8 @@ export const interviewRouter = createTRPCRouter({
       }
 
       try {
-        const plan = row.plan ?? (await buildResumePlan(row.config.resumeText, row.config.role));
-        const instructions = resumeInstructions({
-          plan,
-          role: row.config.role,
-          minutes,
-          candidateName: ctx.user.name,
-        });
+        const plan = row.plan ?? (await buildPlan(ctx.db, row));
+        const instructions = await buildInstructions(ctx.db, row, plan, minutes, ctx.user.name);
         const live = await createLiveToken(instructions, minutes);
 
         const [updated] = await ctx.db

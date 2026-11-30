@@ -4,6 +4,7 @@ import { Play } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { DashboardStats } from "@/components/app/dashboard-stats";
 import { RecentInterviews } from "@/components/app/recent-interviews";
+import { CompanyPreps } from "@/components/app/company-preps";
 
 /**
  * Dashboard — interview activity at a glance. The server component only
@@ -30,6 +31,7 @@ export default async function DashboardPage() {
       </header>
 
       <DashboardStats />
+      <CompanyPreps />
       <RecentInterviews />
     </div>
   );

@@ -8,6 +8,7 @@ import type { InterviewFeedback } from "@/db/schema";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { TranscriptPanel } from "@/components/interview/transcript-view";
 import { cn } from "@/lib/utils";
+import { ROUND_META } from "@/lib/rounds";
 import { api } from "@/trpc/react";
 
 const VERDICT: Record<InterviewFeedback["verdict"], { label: string; cls: string }> = {
@@ -58,13 +59,14 @@ export function FeedbackView({ id, initialTab }: { id: string; initialTab: Tab }
     data.config.type === "resume"
       ? `Resume interview · ${data.config.role}`
       : data.config.type === "company"
-        ? `${data.config.company} · ${data.config.role}`
+        ? `${data.config.company} · ${ROUND_META[data.config.round].label}`
         : "DSA round";
+  const backHref = data.config.type === "company" ? `/practice/company/${data.config.prepId}` : "/dashboard";
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <header className="flex items-start gap-3">
-        <Link href="/dashboard" className={buttonVariants({ variant: "ghost", size: "icon" })} aria-label="Back to dashboard">
+        <Link href={backHref} className={buttonVariants({ variant: "ghost", size: "icon" })} aria-label="Back">
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div>

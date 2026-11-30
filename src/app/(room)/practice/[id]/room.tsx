@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { api } from "@/trpc/react";
 import { useLiveInterview, type CallStatus, type Turn } from "@/components/interview/use-live-interview";
 import { TranscriptView } from "@/components/interview/transcript-view";
+import { ROUND_META } from "@/lib/rounds";
 
 export function InterviewRoom({ id }: { id: string }) {
   const { data, isLoading, error } = api.interview.get.useQuery(
@@ -26,19 +27,37 @@ export function InterviewRoom({ id }: { id: string }) {
   if (error || !data) {
     return <Notice title="Interview not found" body="It may have been deleted, or it belongs to another account." />;
   }
-  if (data.config.type !== "resume") {
+  const c = data.config;
+  if (c.type === "dsa" || (c.type === "company" && !ROUND_META[c.round].live)) {
     return (
       <Notice
         title="Not live yet"
-        body="Only resume interviews have a live room so far. Company and DSA rounds are coming next."
+        body="This round doesn't have a live room yet. Resume, technical and behavioural rounds work today."
       />
     );
   }
 
+  const info =
+    c.type === "company"
+      ? {
+          title: `${c.company} · ${ROUND_META[c.round].label}`,
+          blurb:
+            c.round === "behavioral"
+              ? `Alex will ask about real situations from your past work, the way ${c.company} does. Answer with specific examples.`
+              : `Alex will ask about your projects and the fundamentals ${c.company} asks about.`,
+          backHref: `/practice/company/${c.prepId}`,
+        }
+      : {
+          title: "Resume interview",
+          blurb: "Alex will ask about your projects and experience.",
+          backHref: "/practice",
+        };
+
   return (
     <Room
       id={id}
-      role={data.config.role}
+      {...info}
+      role={c.role}
       minutes={data.minutes}
       initialStatus={data.status}
       initialTranscript={data.transcript}
@@ -48,12 +67,18 @@ export function InterviewRoom({ id }: { id: string }) {
 
 function Room({
   id,
+  title,
+  blurb,
+  backHref,
   role,
   minutes,
   initialStatus,
   initialTranscript,
 }: {
   id: string;
+  title: string;
+  blurb: string;
+  backHref: string;
   role: string;
   minutes: number;
   initialStatus: "scheduled" | "in_progress" | "completed" | "cancelled";
@@ -84,11 +109,11 @@ function Room({
   return (
     <div className="flex min-h-svh flex-col">
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-outline-subtle px-4">
-        <Link href="/practice" className={buttonVariants({ variant: "ghost", size: "icon" })} aria-label="Back to Practice">
+        <Link href={backHref} className={buttonVariants({ variant: "ghost", size: "icon" })} aria-label="Back">
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[14px] font-semibold">Resume interview</p>
+          <p className="truncate text-[14px] font-semibold">{title}</p>
           <p className="truncate text-[12px] text-fg-muted">{role}</p>
         </div>
         {inCall && call.remainingSec != null ? <Timer sec={call.remainingSec} /> : null}
@@ -110,6 +135,7 @@ function Room({
             <EndedCard />
           ) : call.status === "idle" || call.status === "starting" || call.status === "error" ? (
             <Lobby
+              blurb={blurb}
               minutes={minutes}
               rejoin={initialStatus === "in_progress"}
               starting={call.status === "starting"}
@@ -178,12 +204,14 @@ function statusLine(status: CallStatus, speaking?: Turn["role"]) {
 }
 
 function Lobby({
+  blurb,
   minutes,
   rejoin,
   starting,
   error,
   onStart,
 }: {
+  blurb: string;
   minutes: number;
   rejoin: boolean;
   starting: boolean;
@@ -195,8 +223,7 @@ function Lobby({
       <div>
         <h1 className="text-2xl font-bold">{rejoin ? "Rejoin your interview" : "Ready when you are"}</h1>
         <p className="mt-1 text-[14px] text-fg-variant">
-          Alex will ask about your projects and experience for about {minutes} minutes. Answer out loud,
-          like a real call.
+          {blurb} About {minutes} minutes. Answer out loud, like a real call.
         </p>
       </div>
       <ul className="space-y-2 text-[13px] text-fg-variant">

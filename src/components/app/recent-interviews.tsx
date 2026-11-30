@@ -8,6 +8,7 @@ import type { InterviewConfig } from "@/db/schema";
 import { buttonVariants } from "@/components/ui/button";
 import { DifficultyPill } from "@/components/ui/difficulty-pill";
 import { cn } from "@/lib/utils";
+import { ROUND_META } from "@/lib/rounds";
 import { api } from "@/trpc/react";
 
 const TYPE_ICON = { company: Building2, resume: FileText, dsa: Code2 } as const;
@@ -22,7 +23,7 @@ const STATUS_STYLE: Record<string, string> = {
 function title(config: InterviewConfig): string {
   switch (config.type) {
     case "company":
-      return `${config.company} · ${config.role}`;
+      return `${config.company} · ${ROUND_META[config.round].label}`;
     case "resume":
       return `Resume · ${config.role}`;
     case "dsa":
@@ -64,7 +65,7 @@ export function RecentInterviews() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14px] font-medium text-fg">
-                    {row.status === "completed" || row.type === "resume" ? (
+                    {row.status === "completed" || row.config.type === "resume" || row.config.type === "company" ? (
                       <Link
                         href={row.status === "completed" ? `/practice/${row.id}/feedback` : `/practice/${row.id}`}
                         className="after:absolute after:inset-0"

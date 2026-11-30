@@ -10,8 +10,9 @@ import { and, eq, isNull, lt, or } from "drizzle-orm";
 import { db } from "@/db";
 import { interviews, type InterviewFeedback } from "@/db/schema";
 import { mergeTurns } from "@/lib/transcript";
+import { ROUND_META } from "@/lib/rounds";
 import { env } from "@/env";
-import { AiError, completeJson } from "../ai";
+import { completeJson, withModelFallback } from "../ai";
 
 /** A pending job older than this is assumed dead (server restart etc.) and may be retried. */
 export const FEEDBACK_STALE_MS = 3 * 60_000;
@@ -79,7 +80,13 @@ export async function generateFeedback(id: string): Promise<void> {
     return;
   }
 
-  const role = row.config.type === "dsa" ? "Software Engineer" : row.config.role;
+  const c = row.config;
+  const role = c.type === "dsa" ? "Software Engineer" : c.role;
+  const what =
+    c.type === "company"
+      ? `${ROUND_META[c.round].label.toLowerCase()} round of a ${c.company} interview`
+      : `${row.type} interview`;
+  const criteria = criteriaFor(c);
   const planText = row.plan
     ? row.plan.topics.map((t) => `- ${t.title}: ${t.questions.join(" | ")}`).join("\n")
     : "(no plan)";
@@ -88,7 +95,7 @@ export async function generateFeedback(id: string): Promise<void> {
     .join("\n");
 
   try {
-    const data = await withFallback((model) => completeJson({
+    const data = await withModelFallback([env.FEEDBACK_MODEL, env.MOCK_MODEL, env.LITE_MODEL], (model) => completeJson({
       model,
       schema: feedbackSchema,
       maxTokens: 8192,
@@ -96,7 +103,7 @@ export async function generateFeedback(id: string): Promise<void> {
       messages: [
         {
           role: "system",
-          content: `You are a senior engineering interviewer writing honest, specific feedback on a spoken ${row.type} interview for a ${role} role.
+          content: `You are a senior engineering interviewer writing honest, specific feedback on the spoken ${what} for a ${role} role.
 
 The transcript comes from live speech-to-text: ignore transcription errors, filler words and misspelled names (e.g. "Beema plan" = "Bimaplan"). Judge the substance.
 
@@ -105,9 +112,7 @@ Return JSON:
   "overallScore": integer 0-100,
   "verdict": "strong_hire" | "hire" | "lean_hire" | "no_hire",
   "summary": "3-4 sentences: overall impression and the single most important thing to fix",
-  "criteria": [ exactly 4, in this order:
-    { "name": "Communication", ... }, { "name": "Technical depth", ... },
-    { "name": "Problem solving", ... }, { "name": "Ownership & impact", ... }
+  "criteria": [ exactly 4, in this order: ${criteria.map((n) => `{ "name": "${n}", ... }`).join(", ")}
     each: { "name", "score": integer 1-10, "comment": "1-2 sentences citing what they said" } ],
   "strengths": [2-4 short, specific points],
   "improvements": [2-4 short, actionable points],
@@ -119,7 +124,7 @@ Return JSON:
       "betterAnswer": "2-4 sentences showing how a strong candidate would answer, using their real experience" } ]
 }
 
-Scoring guide: 85+ = clearly strong, 70-84 = solid with gaps, 50-69 = mixed, below 50 = weak. Be calibrated, not generous. Cite specifics from the transcript; no generic advice.`,
+${c.type === "company" && c.round === "behavioral" ? "Judge answers on a specific real situation, the candidate's own actions, and a clear result (STAR). Generic or hypothetical answers score low.\n\n" : ""}Scoring guide: 85+ = clearly strong, 70-84 = solid with gaps, 50-69 = mixed, below 50 = weak. Be calibrated, not generous. Cite specifics from the transcript; no generic advice.`,
         },
         {
           role: "user",
@@ -138,25 +143,10 @@ Scoring guide: 85+ = clearly strong, 70-84 = solid with gaps, 50-69 = mixed, bel
   }
 }
 
-/**
- * Free-tier Gemini models regularly return 503 "high demand" / 429. Try the
- * feedback model twice with backoff, then the default model twice.
- */
-async function withFallback<T>(run: (model: string) => Promise<T>): Promise<T> {
-  const models = [...new Set([env.FEEDBACK_MODEL, env.MOCK_MODEL])];
-  let last: unknown;
-  for (const model of models) {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        return await run(model);
-      } catch (err) {
-        last = err;
-        const status = err instanceof AiError ? err.status : undefined;
-        const transient = status === 429 || status === 500 || status === 503 || status === 504;
-        if (!transient) break; // bad output etc. → next model
-        await new Promise((r) => setTimeout(r, 4000 * (attempt + 1)));
-      }
-    }
+function criteriaFor(c: (typeof interviews.$inferSelect)["config"]): string[] {
+  if (c.type === "company" && c.round === "behavioral") {
+    return ["Communication", "Structure (STAR)", "Ownership & impact", "Values fit"];
   }
-  throw last;
+  if (c.type === "company") return ["Communication", "Technical depth", "CS fundamentals", "Problem solving"];
+  return ["Communication", "Technical depth", "Problem solving", "Ownership & impact"];
 }

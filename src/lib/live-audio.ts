@@ -46,6 +46,12 @@ export class MicCapture {
 
   /** Must be called from a user gesture (click) so the AudioContext can start. */
   async start(onChunk: (base64: string, mimeType: string) => void) {
+    // Browsers only expose the mic on https:// or localhost.
+    if (!window.isSecureContext || !navigator.mediaDevices) {
+      throw new Error(
+        `The microphone is blocked on ${location.origin} because it isn't HTTPS. Open the app on localhost or an https:// link, or allow this address in chrome://flags/#unsafely-treat-insecure-origin-as-secure.`,
+      );
+    }
     this.stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
     });
