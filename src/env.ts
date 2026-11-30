@@ -34,6 +34,14 @@ const schema = z.object({
   // "medium" | "high"). Left unset by default so providers that reject the
   // param (most non-reasoning models) still work.
   MOCK_REASONING_EFFORT: z.string().optional(),
+
+  // Live voice interviews (Gemini Live API). Uses the same AI_API_KEY —
+  // it must be a Google AI Studio key.
+  LIVE_MODEL: z.string().default("gemini-3.8-live"),
+  LIVE_VOICE: z.string().default("Kore"),
+  // Post-call feedback. Falls back to MOCK_MODEL when this one is busy.
+  FEEDBACK_MODEL: z.string().default("gemini-3.8-flash"),
+  INTERVIEW_MINUTES: z.coerce.number().int().min(5).max(60).default(15),
 });
 
 const parsed = schema.safeParse(process.env);

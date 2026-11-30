@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { format } from "date-fns";
-import { Building2, Code2, FileText } from "lucide-react";
+import { useState } from "react";
+import { Building2, Code2, FileText, MessageSquareText } from "lucide-react";
 import type { InterviewConfig } from "@/db/schema";
 import { buttonVariants } from "@/components/ui/button";
 import { DifficultyPill } from "@/components/ui/difficulty-pill";
@@ -30,7 +31,8 @@ function title(config: InterviewConfig): string {
 }
 
 export function RecentInterviews() {
-  const { data, isLoading } = api.interview.recent.useQuery();
+  const [limit, setLimit] = useState(10);
+  const { data, isLoading } = api.interview.recent.useQuery({ limit }, { placeholderData: (prev) => prev });
 
   return (
     <section className="rounded-[14px] border border-outline-subtle bg-surface-container">
@@ -56,12 +58,23 @@ export function RecentInterviews() {
           {data.map((row) => {
             const Icon = TYPE_ICON[row.type];
             return (
-              <li key={row.id} className="flex items-center gap-4 px-5 py-3">
+              <li key={row.id} className="relative flex items-center gap-4 px-5 py-3 hover:bg-surface-container-high/50">
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-surface-container-high text-fg-variant">
                   <Icon className="h-4 w-4" strokeWidth={1.75} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14px] font-medium text-fg">{title(row.config)}</p>
+                  <p className="truncate text-[14px] font-medium text-fg">
+                    {row.status === "completed" || row.type === "resume" ? (
+                      <Link
+                        href={row.status === "completed" ? `/practice/${row.id}/feedback` : `/practice/${row.id}`}
+                        className="after:absolute after:inset-0"
+                      >
+                        {title(row.config)}
+                      </Link>
+                    ) : (
+                      title(row.config)
+                    )}
+                  </p>
                   <p className="text-[12px] text-fg-muted">
                     {format(row.createdAt, "d MMM yyyy, h:mm a")}
                   </p>
@@ -80,11 +93,34 @@ export function RecentInterviews() {
                 >
                   {row.status.replace("_", " ")}
                 </span>
+                {row.status === "completed" ? (
+                  <Link
+                    href={`/practice/${row.id}/feedback?tab=transcript`}
+                    className={buttonVariants({ variant: "ghost", size: "icon", className: "relative z-10" })}
+                    aria-label="Open transcript"
+                    title="Open transcript"
+                  >
+                    <MessageSquareText className="h-4 w-4" />
+                  </Link>
+                ) : (
+                  <span className="w-9" />
+                )}
               </li>
             );
           })}
         </ul>
       )}
+      {data && data.length === limit ? (
+        <div className="border-t border-outline-subtle px-5 py-3 text-center">
+          <button
+            type="button"
+            onClick={() => setLimit((l) => l + 20)}
+            className="text-[13px] font-medium text-primary hover:underline"
+          >
+            Show older interviews
+          </button>
+        </div>
+      ) : null}
     </section>
   );
 }

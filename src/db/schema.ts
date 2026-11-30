@@ -57,6 +57,36 @@ export type InterviewConfig =
   | { type: "resume"; role: string; resumeFileName: string; resumeText: string }
   | { type: "dsa"; difficulty: "easy" | "medium" | "hard"; leetcodeUsername: string | null };
 
+/** One spoken turn, as transcribed by the live model. */
+export type TranscriptEntry = {
+  role: "interviewer" | "candidate";
+  text: string;
+  at: string; // ISO timestamp
+};
+
+/** What the interviewer plans to cover, generated before the call starts. */
+export type InterviewPlan = {
+  candidateSummary: string;
+  topics: Array<{ title: string; why: string; questions: string[] }>;
+};
+
+/** Scored feedback, generated from the transcript after the call ends. */
+export type InterviewFeedback = {
+  overallScore: number; // 0-100
+  verdict: "strong_hire" | "hire" | "lean_hire" | "no_hire";
+  summary: string;
+  criteria: Array<{ name: string; score: number; comment: string }>; // score 1-10
+  strengths: string[];
+  improvements: string[];
+  questions: Array<{
+    question: string;
+    answerSummary: string;
+    rating: "strong" | "ok" | "weak";
+    feedback: string;
+    betterAnswer: string;
+  }>;
+};
+
 export const interviews = pgTable(
   "interviews",
   {
@@ -67,9 +97,14 @@ export const interviews = pgTable(
     type: interviewTypeEnum("type").notNull(),
     status: interviewStatusEnum("status").default("scheduled").notNull(),
     config: jsonb("config").$type<InterviewConfig>().notNull(),
-    // Filled in once the interview runs (live room is built next).
+    plan: jsonb("plan").$type<InterviewPlan>(),
+    transcript: jsonb("transcript").$type<TranscriptEntry[]>().default([]).notNull(),
+    endedReason: text("ended_reason"), // user_ended | interviewer_ended | time_up | error
+    // Filled in after the call by generateFeedback().
     score: integer("score"),
-    feedback: jsonb("feedback"),
+    feedback: jsonb("feedback").$type<InterviewFeedback>(),
+    feedbackStatus: text("feedback_status").$type<"pending" | "ready" | "failed" | "skipped">(),
+    feedbackRequestedAt: timestamp("feedback_requested_at", { withTimezone: true }),
     durationSec: integer("duration_sec"),
     startedAt: timestamp("started_at", { withTimezone: true }),
     endedAt: timestamp("ended_at", { withTimezone: true }),

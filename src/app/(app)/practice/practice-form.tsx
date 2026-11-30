@@ -11,24 +11,27 @@ import { api } from "@/trpc/react";
 type Mode = "company" | "resume" | "dsa";
 type Difficulty = "easy" | "medium" | "hard";
 
-const MODES: { id: Mode; label: string; blurb: string; icon: typeof Building2 }[] = [
-  {
-    id: "company",
-    label: "Company",
-    blurb: "Questions in the style of a specific company.",
-    icon: Building2,
-  },
-  {
-    id: "resume",
-    label: "Resume",
-    blurb: "Questions about your projects and experience.",
-    icon: FileText,
-  },
+const MODES: { id: Mode; label: string; blurb: string; icon: typeof Building2; live: boolean }[] = [
   {
     id: "dsa",
     label: "DSA",
     blurb: "One coding problem from topics you already know.",
     icon: Code2,
+    live: false,
+  },
+  {
+    id: "resume",
+    label: "Resume",
+    blurb: "A voice interview about your projects and experience.",
+    icon: FileText,
+    live: true,
+  },
+  {
+    id: "company",
+    label: "Company",
+    blurb: "Questions in the style of a specific company.",
+    icon: Building2,
+    live: false,
   },
 ];
 
@@ -46,7 +49,7 @@ const inputClass =
 export function PracticeForm() {
   const router = useRouter();
   const utils = api.useUtils();
-  const [mode, setMode] = useState<Mode>("company");
+  const [mode, setMode] = useState<Mode>("resume");
 
   // Company
   const [company, setCompany] = useState("");
@@ -67,10 +70,14 @@ export function PracticeForm() {
   const leetcode = leetcodeEdit ?? me.data?.leetcodeUsername ?? "";
 
   const create = api.interview.create.useMutation({
-    onSuccess: async () => {
+    onSuccess: async ({ id }, input) => {
       await utils.interview.invalidate();
-      toast.success("Interview saved. The live interview room is coming next.");
-      router.push("/dashboard");
+      if (input.type === "resume") {
+        router.push(`/practice/${id}`);
+      } else {
+        toast.success("Interview saved. The live room for this mode is coming soon.");
+        router.push("/dashboard");
+      }
     },
     onError: (err) => toast.error(err.data?.zodError ? "Check the highlighted fields." : err.message),
   });
@@ -143,7 +150,14 @@ export function PracticeForm() {
                 className={cn("h-5 w-5", active ? "text-primary" : "text-fg-muted")}
                 strokeWidth={1.75}
               />
-              <p className="mt-3 text-[15px] font-semibold text-fg">{m.label}</p>
+              <p className="mt-3 flex items-center gap-2 text-[15px] font-semibold text-fg">
+                {m.label}
+                {!m.live ? (
+                  <span className="rounded-full bg-surface-container-high px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.06em] text-fg-muted">
+                    Soon
+                  </span>
+                ) : null}
+              </p>
               <p className="mt-0.5 text-[12px] text-fg-variant">{m.blurb}</p>
             </button>
           );
@@ -290,7 +304,7 @@ export function PracticeForm() {
       <div className="flex justify-end">
         <Button type="submit" size="lg" disabled={!canSubmit}>
           {create.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          Create interview
+          {mode === "resume" ? "Continue to interview" : "Create interview"}
         </Button>
       </div>
     </form>
