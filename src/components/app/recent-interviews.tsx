@@ -13,11 +13,11 @@ import { api } from "@/trpc/react";
 
 const TYPE_ICON = { company: Building2, resume: FileText, dsa: Code2 } as const;
 
-const STATUS_STYLE: Record<string, string> = {
-  scheduled: "bg-primary/12 text-on-primary-container",
-  in_progress: "bg-warning/15 text-warning",
-  completed: "bg-success/15 text-success",
-  cancelled: "bg-surface-container-high text-fg-muted",
+const STATUS: Record<string, { label: string; dot: string }> = {
+  scheduled: { label: "Not started", dot: "bg-fg-muted/50" },
+  in_progress: { label: "In progress", dot: "bg-primary" },
+  completed: { label: "Completed", dot: "bg-success" },
+  cancelled: { label: "Cancelled", dot: "bg-fg-muted/50" },
 };
 
 function title(config: InterviewConfig, problemTitle: string | null): string {
@@ -39,7 +39,7 @@ export function RecentInterviews() {
   return (
     <section className="rounded-[14px] border border-outline-subtle bg-surface-container">
       <header className="border-b border-outline-subtle px-5 py-4">
-        <h2 className="text-[15px] font-semibold">Recent interviews</h2>
+        <h2 className="text-[15px] font-medium">Recent interviews</h2>
       </header>
 
       {isLoading ? (
@@ -60,12 +60,13 @@ export function RecentInterviews() {
           {data.map((row) => {
             const Icon = TYPE_ICON[row.type];
             return (
-              <li key={row.id} className="relative flex items-center gap-4 px-5 py-3 hover:bg-surface-container-high/50">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-surface-container-high text-fg-variant">
-                  <Icon className="h-4 w-4" strokeWidth={1.75} />
-                </span>
+              <li
+                key={row.id}
+                className="relative flex h-14 items-center gap-4 px-5 [transition:background-color_var(--dur-hover)_var(--ease-out)] hover:bg-surface-container-high"
+              >
+                <Icon className="h-4 w-4 shrink-0 text-fg-muted" strokeWidth={1.5} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14px] font-medium text-fg">
+                  <p className="truncate text-[14px] text-fg">
                     <Link
                       href={row.status === "completed" ? `/practice/${row.id}/feedback` : `/practice/${row.id}`}
                       className="after:absolute after:inset-0"
@@ -80,16 +81,12 @@ export function RecentInterviews() {
                 {row.config.type === "dsa" ? (
                   <DifficultyPill difficulty={row.config.difficulty} />
                 ) : null}
-                <span className="w-14 text-right text-[13px] tabular-nums text-fg-variant">
-                  {row.score == null ? "—" : `${row.score}/100`}
+                <span className="flex w-28 items-center gap-2 text-[13px] text-fg-variant">
+                  <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", STATUS[row.status]?.dot)} />
+                  {STATUS[row.status]?.label}
                 </span>
-                <span
-                  className={cn(
-                    "rounded-full px-2 py-0.5 text-[11px] font-medium capitalize",
-                    STATUS_STYLE[row.status],
-                  )}
-                >
-                  {row.status.replace("_", " ")}
+                <span className="w-16 text-right font-mono text-[13px] tabular-nums text-fg">
+                  {row.score == null ? <span className="text-fg-muted">—</span> : `${row.score}/100`}
                 </span>
                 {row.status === "completed" ? (
                   <Link
@@ -98,7 +95,7 @@ export function RecentInterviews() {
                     aria-label="Open transcript"
                     title="Open transcript"
                   >
-                    <MessageSquareText className="h-4 w-4" />
+                    <MessageSquareText className="h-4 w-4" strokeWidth={1.5} />
                   </Link>
                 ) : (
                   <span className="w-9" />
@@ -113,7 +110,7 @@ export function RecentInterviews() {
           <button
             type="button"
             onClick={() => setLimit((l) => l + 20)}
-            className="text-[13px] font-medium text-primary hover:underline"
+            className="text-[13px] font-medium text-primary-ink hover:underline"
           >
             Show older interviews
           </button>

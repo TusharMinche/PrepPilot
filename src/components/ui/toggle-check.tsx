@@ -66,7 +66,7 @@ export function ToggleCheck({
             "h-3.5 w-3.5 [transition:opacity_var(--dur-press)_var(--ease-out),transform_var(--dur-press)_var(--ease-out)]",
             checked ? "opacity-100 scale-100 fill-current" : "opacity-40",
           )}
-          strokeWidth={2}
+          strokeWidth={1.5}
         />
       )}
     </button>

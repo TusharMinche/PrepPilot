@@ -2,19 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "motion/react";
-import { LayoutDashboard, Code2, Mic } from "lucide-react";
+import { LayoutDashboard, Mic } from "lucide-react";
 import { UserButton } from "@clerk/nextjs";
+import { Logo } from "@/components/app/logo";
 import { cn } from "@/lib/utils";
 
-/*
- * Sidebar — a single shared active pill slides between items using
- * motion `layoutId`. Apple: spatial consistency. The eye follows the pill
- * from where it was to where it lands, rather than a hard cut.
- *
- * Duration is intentionally short (~180ms) and uses a critically-damped
- * spring so it settles without bounce — sidebar is used many times/day.
- */
 const nav = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/practice", label: "Practice", icon: Mic },
@@ -24,45 +16,30 @@ export function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="sticky top-0 flex h-svh w-[260px] shrink-0 flex-col border-r border-outline-subtle bg-surface">
-      {/* Logo */}
-      <div className="flex items-center gap-2 px-5 pb-6 pt-5">
-        <div className="grid h-8 w-8 place-items-center rounded-md bg-primary/15 text-primary shadow-[0_0_0_1px_rgba(124,92,255,0.15)]">
-          <Code2 className="h-4 w-4" strokeWidth={2} />
-        </div>
-        <span className="text-[15px] font-semibold tracking-tight text-fg">
-          PrepPilot
-        </span>
+    <aside className="sticky top-0 flex h-svh w-[248px] shrink-0 flex-col border-r border-outline-subtle bg-surface-container-lowest">
+      <div className="flex h-14 items-center px-5">
+        <Link href="/dashboard" aria-label="PrepPilot home">
+          <Logo />
+        </Link>
       </div>
 
-      {/* Primary nav */}
-      <nav className="flex-1 space-y-0.5 px-3">
+      <nav className="flex-1 space-y-1 px-3 pt-2">
         {nav.map((item) => (
           <NavItem
             key={item.href}
             href={item.href}
             label={item.label}
             icon={item.icon}
-            active={isActive(pathname, item.href)}
+            active={pathname === item.href || pathname.startsWith(item.href + "/")}
           />
         ))}
-
       </nav>
 
-      {/* Footer */}
-      <div className="space-y-0.5 border-t border-outline-subtle px-3 py-3">
-        <div className="mt-1 flex items-center gap-3 px-3 py-2">
-          <UserButton
-            appearance={{ elements: { userButtonAvatarBox: "h-7 w-7" } }}
-          />
-        </div>
+      <div className="border-t border-outline-subtle px-5 py-4">
+        <UserButton appearance={{ elements: { userButtonAvatarBox: "h-7 w-7" } }} />
       </div>
     </aside>
   );
-}
-
-function isActive(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(href + "/");
 }
 
 function NavItem({
@@ -79,23 +56,17 @@ function NavItem({
   return (
     <Link
       href={href}
+      aria-current={active ? "page" : undefined}
       className={cn(
-        "relative flex items-center gap-3 rounded-md px-3 py-2 text-[13px] font-medium",
-        "[transition:color_var(--dur-hover)_var(--ease-out)]",
-        active ? "text-on-primary-container" : "text-fg-variant hover:text-fg",
+        "flex h-9 items-center gap-2.5 rounded-[8px] px-3 text-[14px]",
+        "[transition:color_var(--dur-hover)_var(--ease-out),background-color_var(--dur-hover)_var(--ease-out)]",
+        active
+          ? "bg-surface-container-high text-fg shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+          : "text-fg-variant hover:bg-surface-container hover:text-fg",
       )}
     >
-      {active && (
-        <motion.span
-          layoutId="sidebar-active-pill"
-          className="absolute inset-0 -z-0 rounded-md bg-primary-container/60 ring-1 ring-inset ring-primary/20"
-          transition={{ type: "spring", bounce: 0, duration: 0.28 }}
-        />
-      )}
-      <span className="relative z-10 flex flex-1 items-center gap-3">
-        <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-        <span className="flex-1">{label}</span>
-      </span>
+      <Icon className={cn("h-4 w-4 shrink-0", active ? "text-fg" : "text-fg-muted")} strokeWidth={1.5} />
+      {label}
     </Link>
   );
 }

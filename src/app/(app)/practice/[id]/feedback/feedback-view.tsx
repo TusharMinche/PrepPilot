@@ -78,7 +78,7 @@ export function FeedbackView({ id, initialTab }: { id: string; initialTab: Tab }
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div>
-          <h1 className="text-3xl font-bold">{title}</h1>
+          <h1 className="text-[28px] font-medium leading-tight tracking-[-0.01em]">{title}</h1>
           <p className="mt-1 text-[13px] text-fg-muted">
             {data.startedAt ? format(new Date(data.startedAt), "d MMM yyyy, h:mm a") : null}
             {data.durationSec ? ` · ${Math.round(data.durationSec / 60)} min` : null}
@@ -117,7 +117,7 @@ export function FeedbackView({ id, initialTab }: { id: string; initialTab: Tab }
       ) : (
         <Panel>
           <div className="flex items-center gap-3">
-            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+            <Loader2 className="h-5 w-5 animate-spin text-primary-ink" />
             <div>
               <p className="font-medium">Writing your feedback…</p>
               <p className="text-[13px] text-fg-muted">Usually 20–60 seconds. This page updates by itself.</p>
@@ -130,7 +130,7 @@ export function FeedbackView({ id, initialTab }: { id: string; initialTab: Tab }
 
       {data.feedbackStatus !== "ready" && data.transcript.length > 0 ? (
         <section className="rounded-[14px] border border-outline-subtle bg-surface-container">
-          <h2 className="border-b border-outline-subtle px-5 py-3 text-[15px] font-semibold">Transcript</h2>
+          <h2 className="border-b border-outline-subtle px-5 py-3 text-[15px] font-medium">Transcript</h2>
           <TranscriptPanel
             turns={data.transcript}
             startedAt={data.startedAt}
@@ -179,7 +179,7 @@ function Report({
       <section className="grid gap-6 rounded-[14px] border border-outline-subtle bg-surface-container p-6 md:grid-cols-[auto_1fr]">
         <div className="flex flex-col items-center justify-center gap-2">
           <ScoreRing score={f.overallScore} />
-          <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-semibold", verdict.cls)}>
+          <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-medium", verdict.cls)}>
             {verdict.label}
           </span>
         </div>
@@ -262,7 +262,7 @@ function Solution({
   return (
     <section className="rounded-[14px] border border-outline-subtle bg-surface-container">
       <div className="flex flex-wrap items-center gap-2 border-b border-outline-subtle px-5 py-3">
-        <h2 className="text-[15px] font-semibold">{problem.kind === "lld" ? "Your design" : "Your solution"}</h2>
+        <h2 className="text-[15px] font-medium">{problem.kind === "lld" ? "Your design" : "Your solution"}</h2>
         <span className="text-[13px] text-fg-muted">
           {problem.title} · {code?.language ?? "no code"}
           {code?.submittedAt ? " · submitted" : changed ? " · not submitted" : ""}
@@ -273,7 +273,7 @@ function Solution({
               href={problem.source.url}
               target="_blank"
               rel="noreferrer"
-              className="ml-auto text-[12px] font-medium text-primary hover:underline"
+              className="ml-auto text-[12px] font-medium text-primary-ink hover:underline"
             >
               Reported on {problem.source.site}
             </a>
@@ -283,7 +283,7 @@ function Solution({
             href={`https://leetcode.com/problems/${problem.slug}/`}
             target="_blank"
             rel="noreferrer"
-            className="ml-auto text-[12px] font-medium text-primary hover:underline"
+            className="ml-auto text-[12px] font-medium text-primary-ink hover:underline"
           >
             Open on LeetCode
           </a>
@@ -305,9 +305,9 @@ function QuestionCard({ n, q }: { n: number; q: InterviewFeedback["questions"][n
   return (
     <li className="space-y-2 px-5 py-4">
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 text-[12px] font-semibold tabular-nums text-fg-muted">Q{n}</span>
+        <span className="mt-0.5 text-[12px] font-medium tabular-nums text-fg-muted">Q{n}</span>
         <p className="flex-1 text-[14px] font-medium text-fg">{q.question}</p>
-        <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize", RATING[q.rating])}>
+        <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium capitalize", RATING[q.rating])}>
           {q.rating}
         </span>
       </div>
@@ -326,7 +326,7 @@ function QuestionCard({ n, q }: { n: number; q: InterviewFeedback["questions"][n
               type="button"
               onClick={() => setOpen((o) => !o)}
               aria-expanded={open}
-              className="flex items-center gap-1 text-[12px] font-medium text-primary hover:underline"
+              className="flex items-center gap-1 text-[12px] font-medium text-primary-ink hover:underline"
             >
               <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
               {open ? "Hide" : "Show"} a stronger answer
@@ -363,7 +363,7 @@ function ScoreRing({ score }: { score: number }) {
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">
         <div>
-          <span className="text-3xl font-bold tabular-nums">{score}</span>
+          <span className="text-3xl font-medium tabular-nums">{score}</span>
           <span className="block text-[11px] text-fg-muted">/ 100</span>
         </div>
       </div>
@@ -374,7 +374,7 @@ function ScoreRing({ score }: { score: number }) {
 function List({ title, icon, items }: { title: string; icon: React.ReactNode; items: string[] }) {
   return (
     <div className="rounded-[14px] border border-outline-subtle bg-surface-container p-5">
-      <h3 className="mb-3 flex items-center gap-2 text-[14px] font-semibold">
+      <h3 className="mb-3 flex items-center gap-2 text-[14px] font-medium">
         {icon}
         {title}
       </h3>

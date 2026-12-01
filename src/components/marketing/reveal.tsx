@@ -19,7 +19,7 @@ export function HeroReveal({ children }: { children: React.ReactNode }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{
         duration: reduced ? 0.15 : 0.4,
-        ease: [0.23, 1, 0.32, 1],
+        ease: [0.22, 1, 0.36, 1],
       }}
     >
       {children}
@@ -56,7 +56,7 @@ export function StaggerReveal({
           transition={{
             duration: reduced ? 0.15 : 0.35,
             delay: reduced ? 0 : startDelay + i * childDelay,
-            ease: [0.23, 1, 0.32, 1],
+            ease: [0.22, 1, 0.36, 1],
           }}
         >
           {child}

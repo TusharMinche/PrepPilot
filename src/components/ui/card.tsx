@@ -2,24 +2,19 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
-/*
- * Cards. Static variant has no motion. Interactive variant lifts subtly on
- * hover with a gentle border and shadow shift — under 200ms, transform-only.
- */
+/* Cards: a raised surface with a hairline. Interactive cards step their surface on hover. */
 const cardVariants = cva(
   [
     "rounded-[14px] border border-outline-subtle bg-surface-container",
-    "will-change-transform",
-    "[transition:transform_var(--dur-hover)_var(--ease-out),border-color_var(--dur-hover)_var(--ease-out),background-color_var(--dur-hover)_var(--ease-out)]",
+    "[transition:border-color_var(--dur-hover)_var(--ease-out),background-color_var(--dur-hover)_var(--ease-out)]",
   ],
   {
     variants: {
       variant: {
         static: "",
         interactive:
-          "cursor-pointer hover:border-outline hover:bg-surface-container-high active:scale-[0.995]",
-        elevated:
-          "bg-surface-container-high shadow-[0_1px_0_rgba(255,255,255,0.03)_inset]",
+          "cursor-pointer hover:border-outline hover:bg-surface-container-high",
+        elevated: "bg-surface-container-high",
       },
       padding: {
         none: "",
