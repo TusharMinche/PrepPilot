@@ -52,7 +52,22 @@ const schema = z.object({
   LITE_MODEL: z.string().default("gemini-3.5-flash-lite"),
 });
 
-const parsed = schema.safeParse(process.env);
+/**
+ * `next build` imports server modules to collect page config, but CI and
+ * Vercel preview builds don't have the real secrets. During the build (or
+ * with SKIP_ENV_VALIDATION=1) missing required values get placeholders;
+ * a running server always validates strictly.
+ */
+const skipValidation =
+  !!process.env.SKIP_ENV_VALIDATION || process.env.NEXT_PHASE === "phase-production-build";
+
+const buildPlaceholders = {
+  DATABASE_URL: "postgres://build:build@localhost:5432/build",
+  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_test_build-placeholder",
+  CLERK_SECRET_KEY: "sk_test_build-placeholder",
+};
+
+const parsed = schema.safeParse(skipValidation ? { ...buildPlaceholders, ...process.env } : process.env);
 
 if (!parsed.success) {
   console.error(
