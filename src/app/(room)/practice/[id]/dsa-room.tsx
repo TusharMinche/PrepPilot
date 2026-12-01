@@ -213,7 +213,7 @@ export function DsaRoom({
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[14px] font-semibold">{title}</p>
+          <p className="truncate text-[14px] font-medium">{title}</p>
           <p className="truncate text-[12px] text-fg-muted">
             {showProblem ? problem.title : design ? "Design interview" : "Coding interview"}
           </p>
@@ -222,7 +222,7 @@ export function DsaRoom({
           <span
             className={cn(
               "hidden rounded-full px-2.5 py-1 text-[12px] font-medium sm:inline",
-              mode === "coding" ? "bg-primary/15 text-primary" : "bg-success/15 text-success",
+              mode === "coding" ? "bg-surface-container-high text-fg" : "bg-primary/15 text-primary-ink",
             )}
           >
             {mode === "coding" ? (talking ? "Talking to Alex" : "Coding · Alex is quiet") : "Talking"}
@@ -260,7 +260,7 @@ export function DsaRoom({
               {showProblem ? (
                 <>
                   <div className="mb-3 flex flex-wrap items-center gap-2">
-                    <h1 className="text-[18px] font-semibold">{problem.title}</h1>
+                    <h1 className="text-[18px] font-medium">{problem.title}</h1>
                     <DifficultyPill difficulty={problem.difficulty} />
                   </div>
                   <div className="mb-4 flex flex-wrap gap-1">

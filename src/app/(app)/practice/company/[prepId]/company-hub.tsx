@@ -60,7 +60,7 @@ export function CompanyHub({ id }: { id: string }) {
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div className="min-w-0 flex-1">
-          <h1 className="text-3xl font-bold">{data.company}</h1>
+          <h1 className="text-[32px] font-medium leading-tight tracking-[-0.01em]">{data.company}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[13px] text-fg-muted">
             <span>
               {data.role} · {data.experience}
@@ -108,7 +108,7 @@ export function CompanyHub({ id }: { id: string }) {
             </>
           ) : (
             <div className="flex items-center gap-3">
-              <Loader2 className="h-5 w-5 animate-spin text-primary" />
+              <Loader2 className="h-5 w-5 animate-spin text-primary-ink" />
               <div>
                 <p className="font-medium">Researching {data.company}…</p>
                 <p className="text-[13px] text-fg-muted">
@@ -157,7 +157,7 @@ function Rounds({
 
   return (
     <section className="space-y-3">
-      <h2 className="text-[17px] font-semibold">Rounds</h2>
+      <h2 className="text-[17px] font-medium">Rounds</h2>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {kinds.map((k) => (
           <RoundCard
@@ -202,11 +202,11 @@ function RoundCard({
     <div className="flex flex-col rounded-[14px] border border-outline-subtle bg-surface-container p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-[15px] font-semibold text-fg">{meta.label}</p>
+          <p className="text-[15px] font-medium text-fg">{meta.label}</p>
           <p className="text-[12px] text-fg-muted">{names.length ? names.join(" · ") : meta.blurb}</p>
         </div>
         {!meta.live ? (
-          <span className="shrink-0 rounded-full bg-surface-container-high px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.06em] text-fg-muted">
+          <span className="shrink-0 text-[12px] text-fg-muted">
             Soon
           </span>
         ) : last?.score != null ? (
@@ -258,7 +258,7 @@ function RoundCard({
         ) : (
           <Button
             size="sm"
-            variant={done.length && !open ? "secondary" : "primary"}
+            variant={open ? "primary" : "secondary"}
             className="w-full"
             disabled={start.isPending}
             onClick={() => start.mutate({ id: prepId, round: kind })}
@@ -284,7 +284,7 @@ function ScorePill({ score }: { score: number }) {
   return (
     <span
       className={cn(
-        "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums",
+        "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums",
         score >= 80 ? "bg-success/15 text-success" : score >= 60 ? "bg-warning/15 text-warning" : "bg-danger/15 text-danger",
       )}
     >
@@ -312,7 +312,7 @@ function ResearchDetails({ research: r }: { research: CompanyResearchData }) {
   return (
     <section className="rounded-[14px] border border-outline-subtle bg-surface-container">
       <div className="border-b border-outline-subtle px-5 pt-4">
-        <h2 className="text-[17px] font-semibold">What they ask</h2>
+        <h2 className="text-[17px] font-medium">What they ask</h2>
         <div role="tablist" className="mt-2 flex gap-1 overflow-x-auto">
           {tabs.map(([key, label]) => (
             <button
@@ -376,7 +376,7 @@ function ResearchDetails({ research: r }: { research: CompanyResearchData }) {
           <ul className="space-y-1.5 text-[13px]">
             {r.sources.map((s) => (
               <li key={s.url}>
-                <a href={s.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-primary hover:underline">
+                <a href={s.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-primary-ink hover:underline">
                   <ExternalLink className="h-3 w-3" />
                   {pageLabel(s.url, s.title)}
                 </a>
@@ -422,7 +422,7 @@ function DsaTab({ dsa }: { dsa: NonNullable<CompanyResearchData["dsa"]> }) {
                 href={`https://leetcode.com/problems/${p.slug}/`}
                 target="_blank"
                 rel="noreferrer"
-                className="min-w-0 flex-1 truncate text-fg hover:text-primary hover:underline"
+                className="min-w-0 flex-1 truncate text-fg hover:text-primary-ink hover:underline"
               >
                 {p.title}
               </a>
@@ -435,7 +435,7 @@ function DsaTab({ dsa }: { dsa: NonNullable<CompanyResearchData["dsa"]> }) {
           <button
             type="button"
             onClick={() => setShowAll((v) => !v)}
-            className="mt-2 text-[12px] font-medium text-primary hover:underline"
+            className="mt-2 text-[12px] font-medium text-primary-ink hover:underline"
           >
             {showAll ? "Show fewer" : `Show all ${dsa.problems.length}`}
           </button>
@@ -475,11 +475,11 @@ function QuestionList({ items }: { items: Array<SourcedQuestion & { topic?: stri
           <span className="w-5 shrink-0 text-right tabular-nums text-fg-muted">{i + 1}.</span>
           <div className="min-w-0">
             <p className="text-fg">
-              {q.topic ? <span className="mr-1.5 text-[11px] font-medium text-primary">{q.topic}</span> : null}
+              {q.topic ? <span className="mr-1.5 text-[11px] font-medium text-primary-ink">{q.topic}</span> : null}
               {q.question}
             </p>
             {q.url ? (
-              <a href={q.url} target="_blank" rel="noreferrer" className="text-[11px] text-fg-muted hover:text-primary hover:underline">
+              <a href={q.url} target="_blank" rel="noreferrer" className="text-[11px] text-fg-muted hover:text-primary-ink hover:underline">
                 {q.source}
               </a>
             ) : (

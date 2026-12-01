@@ -1,60 +1,30 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { AnimatePresence, motion } from "motion/react";
 import { Moon, Play, Sun } from "lucide-react";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 
-/*
- * Topbar — floating chrome as a material.
- * - `.glass` class applies backdrop-filter blur; the media query in
- *   globals.css falls back to solid when prefers-reduced-transparency.
- * - Theme toggle icon crossfades with a small rotate. Fast (<200ms) so it
- *   doesn't feel sluggish since users toggle often.
- */
 export function Topbar({ title }: { title?: string }) {
   const { theme, setTheme } = useTheme();
   const isDark = theme !== "light";
 
   return (
-    <header className="glass sticky top-0 z-20 flex h-14 items-center gap-4 border-b border-outline-subtle bg-[color-mix(in_oklab,var(--surface)_72%,transparent)] px-5 backdrop-blur-xl backdrop-saturate-150">
-      <div className="flex flex-1 items-center gap-4">
-        {title ? (
-          <span className="text-[14px] font-medium text-fg-variant">{title}</span>
-        ) : null}
+    <header className="sticky top-0 z-20 flex h-14 items-center gap-4 border-b border-outline-subtle bg-surface px-6">
+      <div className="flex flex-1 items-center">
+        {title ? <span className="text-[14px] text-fg-variant">{title}</span> : null}
       </div>
-
-      <div className="flex items-center gap-1.5">
-        {/* Theme toggle — sun/moon crossfade with a small rotate */}
+      <div className="flex items-center gap-2">
         <Button
           variant="ghost"
           size="icon"
           aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
           onClick={() => setTheme(isDark ? "light" : "dark")}
         >
-          <div className="relative h-4 w-4">
-            <AnimatePresence initial={false} mode="wait">
-              <motion.span
-                key={isDark ? "sun" : "moon"}
-                initial={{ opacity: 0, rotate: -45, scale: 0.85 }}
-                animate={{ opacity: 1, rotate: 0, scale: 1 }}
-                exit={{ opacity: 0, rotate: 45, scale: 0.85 }}
-                transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-                className="absolute inset-0 grid place-items-center"
-              >
-                {isDark ? (
-                  <Sun className="h-4 w-4" strokeWidth={1.75} />
-                ) : (
-                  <Moon className="h-4 w-4" strokeWidth={1.75} />
-                )}
-              </motion.span>
-            </AnimatePresence>
-          </div>
+          {isDark ? <Sun className="h-4 w-4" strokeWidth={1.5} /> : <Moon className="h-4 w-4" strokeWidth={1.5} />}
         </Button>
-
-        <Link href="/practice" className={buttonVariants({ size: "md", className: "ml-1" })}>
-          <Play className="h-3.5 w-3.5" strokeWidth={2} />
+        <Link href="/practice" className={buttonVariants({ size: "md" })}>
+          <Play className="h-3.5 w-3.5" strokeWidth={1.5} />
           Start practice
         </Link>
       </div>

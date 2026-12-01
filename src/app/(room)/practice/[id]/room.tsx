@@ -130,7 +130,7 @@ function Room({
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[14px] font-semibold">{title}</p>
+          <p className="truncate text-[14px] font-medium">{title}</p>
           <p className="truncate text-[12px] text-fg-muted">{role}</p>
         </div>
         {inCall && call.remainingSec != null ? <Timer sec={call.remainingSec} /> : null}
@@ -202,7 +202,7 @@ function Room({
             !showTranscript && "lg:hidden",
           )}
         >
-          <h2 className="border-b border-outline-subtle px-4 py-3 text-[13px] font-semibold text-fg-variant">
+          <h2 className="border-b border-outline-subtle px-4 py-3 text-[13px] font-medium text-fg-variant">
             Transcript
           </h2>
           <TranscriptView turns={call.turns} live={call.live} follow className="flex-1" />
@@ -238,7 +238,7 @@ export function Lobby({
   return (
     <div className="w-full max-w-md space-y-5 rounded-[14px] border border-outline-subtle bg-surface-container p-6">
       <div>
-        <h1 className="text-2xl font-bold">{rejoin ? "Rejoin your interview" : "Ready when you are"}</h1>
+        <h1 className="text-[24px] font-medium leading-tight">{rejoin ? "Rejoin your interview" : "Ready when you are"}</h1>
         <p className="mt-1 text-[14px] text-fg-variant">
           {blurb} About {minutes} minutes. Answer out loud, like a real call.
         </p>
@@ -283,7 +283,7 @@ export function Caption({ live, last }: { live: { role: Turn["role"]; text: stri
   const text = words.length > 40 ? `…${words.slice(-40).join(" ")}` : line.text;
   return (
     <p className="max-w-xl text-center text-[15px] leading-relaxed text-fg">
-      <span className={cn("font-semibold", line.role === "interviewer" ? "text-primary" : "text-secondary")}>
+      <span className={cn("font-medium", line.role === "interviewer" ? "text-primary-ink" : "text-fg")}>
         {line.role === "interviewer" ? "Alex: " : "You: "}
       </span>
       {text}
@@ -316,12 +316,12 @@ export function Orb({ levels, small = false }: { levels: () => { ai: number; mic
 
   return (
     <div className={cn("relative grid shrink-0 place-items-center", small ? "h-10 w-10" : "h-48 w-48")}>
-      <div ref={ring} className="absolute inset-0 rounded-full border-2 border-secondary" />
+      <div ref={ring} className="absolute inset-0 rounded-full border border-fg-variant" />
       <div
         ref={core}
         className={cn(
           "rounded-full bg-[radial-gradient(circle_at_35%_30%,var(--primary-hover),var(--primary-pressed))]",
-          small ? "h-7 w-7" : "h-32 w-32 shadow-[0_0_60px_-10px_var(--primary)]",
+          small ? "h-7 w-7" : "h-32 w-32",
         )}
       />
     </div>
@@ -347,7 +347,7 @@ export function Notice({ title, body }: { title: string; body: string }) {
   return (
     <div className="grid min-h-svh place-items-center px-4">
       <div className="max-w-md space-y-3 text-center">
-        <h1 className="text-2xl font-bold">{title}</h1>
+        <h1 className="text-[24px] font-medium leading-tight">{title}</h1>
         <p className="text-[14px] text-fg-variant">{body}</p>
         <Link href="/dashboard" className={buttonVariants({ size: "md" })}>
           Back to dashboard

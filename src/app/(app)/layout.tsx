@@ -15,7 +15,7 @@ export default function AppLayout({
       <Sidebar />
       <div className="flex min-h-svh flex-1 flex-col">
         <Topbar />
-        <main className="flex-1 overflow-y-auto p-6">{children}</main>
+        <main className="flex-1 overflow-y-auto px-8 py-8">{children}</main>
       </div>
     </div>
   );

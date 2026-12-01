@@ -134,18 +134,18 @@ export function PracticeForm() {
               className={cn(
                 "rounded-[14px] border p-4 text-left [transition:border-color_var(--dur-hover)_var(--ease-out),background-color_var(--dur-hover)_var(--ease-out)]",
                 active
-                  ? "border-primary/60 bg-primary-container/40"
+                  ? "border-primary/50 bg-surface-container-high"
                   : "border-outline-subtle bg-surface-container hover:border-outline",
               )}
             >
               <m.icon
-                className={cn("h-5 w-5", active ? "text-primary" : "text-fg-muted")}
-                strokeWidth={1.75}
+                className={cn("h-5 w-5", active ? "text-primary-ink" : "text-fg-muted")}
+                strokeWidth={1.5}
               />
-              <p className="mt-3 flex items-center gap-2 text-[15px] font-semibold text-fg">
+              <p className="mt-3 flex items-center gap-2 text-[15px] font-medium text-fg">
                 {m.label}
                 {!m.live ? (
-                  <span className="rounded-full bg-surface-container-high px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.06em] text-fg-muted">
+                  <span className="text-[12px] text-fg-muted">
                     Soon
                   </span>
                 ) : null}
@@ -172,7 +172,7 @@ export function PracticeForm() {
                         href={`/practice/company/${p.id}`}
                         className="flex items-center gap-3 rounded-[8px] border border-outline-subtle bg-surface-container-low px-3 py-2.5 hover:border-outline"
                       >
-                        <Building2 className="h-4 w-4 shrink-0 text-fg-muted" strokeWidth={1.75} />
+                        <Building2 className="h-4 w-4 shrink-0 text-fg-muted" strokeWidth={1.5} />
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-[14px] font-medium text-fg">{p.company}</p>
                           <p className="truncate text-[12px] text-fg-muted">
@@ -262,7 +262,7 @@ export function PracticeForm() {
                     className={cn(
                       "rounded-[8px] border px-3 py-2.5 text-left",
                       difficulty === d.id
-                        ? "border-primary/60 bg-primary-container/40"
+                        ? "border-primary/50 bg-surface-container-high"
                         : "border-outline-subtle bg-surface-container-low hover:border-outline",
                     )}
                   >
@@ -350,7 +350,7 @@ function ResumePicker({
       />
       {value ? (
         <div className="flex items-center gap-3 rounded-[8px] border border-outline-subtle bg-surface-container-low px-3 py-2.5">
-          <FileText className="h-4 w-4 text-primary" strokeWidth={1.75} />
+          <FileText className="h-4 w-4 text-primary-ink" strokeWidth={1.5} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-[14px] text-fg">{value.fileName}</p>
             <p className="text-[12px] text-fg-muted">{value.text.length.toLocaleString()} characters read</p>
@@ -367,7 +367,7 @@ function ResumePicker({
           {uploading ? (
             <Loader2 className="h-5 w-5 animate-spin text-fg-muted" />
           ) : (
-            <Upload className="h-5 w-5 text-fg-muted" strokeWidth={1.75} />
+            <Upload className="h-5 w-5 text-fg-muted" strokeWidth={1.5} />
           )}
           <span className="text-[14px] text-fg">{uploading ? "Reading your resume…" : "Choose a PDF"}</span>
         </label>
@@ -415,7 +415,7 @@ function Chip({
       className={cn(
         "rounded-full border px-3 py-1 text-[12px] font-medium",
         active
-          ? "border-primary/60 bg-primary-container/50 text-on-primary-container"
+          ? "border-primary/50 bg-surface-container-high text-fg"
           : "border-outline-subtle text-fg-variant hover:border-outline hover:text-fg",
       )}
     >

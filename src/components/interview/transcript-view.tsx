@@ -117,7 +117,7 @@ function Bubble({
         className={cn(
           "max-w-[85%] whitespace-pre-wrap rounded-[12px] px-3 py-2 text-[13px] leading-relaxed",
           me
-            ? "rounded-tr-[4px] bg-primary-container/60 text-fg"
+            ? "rounded-tr-[4px] bg-surface-container-highest text-fg"
             : "rounded-tl-[4px] bg-surface-container-high text-fg",
           partial && "opacity-70",
         )}
