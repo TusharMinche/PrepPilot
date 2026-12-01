@@ -20,14 +20,15 @@ const STATUS_STYLE: Record<string, string> = {
   cancelled: "bg-surface-container-high text-fg-muted",
 };
 
-function title(config: InterviewConfig): string {
+function title(config: InterviewConfig, problemTitle: string | null): string {
+  const problem = problemTitle ? ` · ${problemTitle}` : "";
   switch (config.type) {
     case "company":
-      return `${config.company} · ${ROUND_META[config.round].label}`;
+      return `${config.company} · ${ROUND_META[config.round].label}${problem}`;
     case "resume":
       return `Resume · ${config.role}`;
     case "dsa":
-      return "DSA round";
+      return `DSA${problem}`;
   }
 }
 
@@ -65,16 +66,12 @@ export function RecentInterviews() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14px] font-medium text-fg">
-                    {row.status === "completed" || row.config.type === "resume" || row.config.type === "company" ? (
-                      <Link
-                        href={row.status === "completed" ? `/practice/${row.id}/feedback` : `/practice/${row.id}`}
-                        className="after:absolute after:inset-0"
-                      >
-                        {title(row.config)}
-                      </Link>
-                    ) : (
-                      title(row.config)
-                    )}
+                    <Link
+                      href={row.status === "completed" ? `/practice/${row.id}/feedback` : `/practice/${row.id}`}
+                      className="after:absolute after:inset-0"
+                    >
+                      {title(row.config, row.problemTitle)}
+                    </Link>
                   </p>
                   <p className="text-[12px] text-fg-muted">
                     {format(row.createdAt, "d MMM yyyy, h:mm a")}

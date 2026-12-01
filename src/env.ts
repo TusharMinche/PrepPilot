@@ -42,6 +42,8 @@ const schema = z.object({
   // Post-call feedback. Falls back to MOCK_MODEL when this one is busy.
   FEEDBACK_MODEL: z.string().default("gemini-3.8-flash"),
   INTERVIEW_MINUTES: z.coerce.number().int().min(5).max(60).default(15),
+  // Coding rounds (DSA) run longer: approach + code + review.
+  DSA_MINUTES: z.coerce.number().int().min(10).max(90).default(30),
   // Company research (Google Search grounding). Needs a model that supports
   // the googleSearch tool on the free tier.
   RESEARCH_MODEL: z.string().default("gemini-2.5-flash"),

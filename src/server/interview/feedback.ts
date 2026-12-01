@@ -10,7 +10,7 @@ import { and, eq, isNull, lt, or } from "drizzle-orm";
 import { db } from "@/db";
 import { interviews, type InterviewFeedback } from "@/db/schema";
 import { mergeTurns } from "@/lib/transcript";
-import { ROUND_META } from "@/lib/rounds";
+import { ROUND_META, isCodingRound } from "@/lib/rounds";
 import { env } from "@/env";
 import { completeJson, withModelFallback } from "../ai";
 
@@ -75,17 +75,24 @@ export async function generateFeedback(id: string): Promise<void> {
   if (!row) return;
 
   const turns = mergeTurns(row.transcript);
-  if (turns.filter((t) => t.role === "candidate").length < MIN_CANDIDATE_TURNS) {
+  // Code beyond LeetCode's starter snippet counts as an attempt.
+  const wroteCode =
+    !!row.code?.source.trim() &&
+    row.code.source.trim() !== (row.problem?.snippets[row.code.language] ?? "").trim();
+  if (turns.filter((t) => t.role === "candidate").length < MIN_CANDIDATE_TURNS && !wroteCode) {
     await db.update(interviews).set({ feedbackStatus: "skipped" }).where(eq(interviews.id, id));
     return;
   }
 
   const c = row.config;
   const role = c.type === "dsa" ? "Software Engineer" : c.role;
+  const coding = isCodingRound(c);
   const what =
     c.type === "company"
-      ? `${ROUND_META[c.round].label.toLowerCase()} round of a ${c.company} interview`
-      : `${row.type} interview`;
+      ? `${ROUND_META[c.round].label} round of a ${c.company} interview`
+      : coding
+        ? "DSA coding interview"
+        : `${row.type} interview`;
   const criteria = criteriaFor(c);
   const planText = row.plan
     ? row.plan.topics.map((t) => `- ${t.title}: ${t.questions.join(" | ")}`).join("\n")
@@ -124,11 +131,13 @@ Return JSON:
       "betterAnswer": "2-4 sentences showing how a strong candidate would answer, using their real experience" } ]
 }
 
-${c.type === "company" && c.round === "behavioral" ? "Judge answers on a specific real situation, the candidate's own actions, and a clear result (STAR). Generic or hypothetical answers score low.\n\n" : ""}Scoring guide: 85+ = clearly strong, 70-84 = solid with gaps, 50-69 = mixed, below 50 = weak. Be calibrated, not generous. Cite specifics from the transcript; no generic advice.`,
+${coding ? "This was a coding round. Judge the final code yourself: is it correct (trace it on the examples and edge cases), what are its time and space complexity, and is it optimal? Credit a clear approach explained before coding, and good handling of the interviewer's questions. In \"questions\", cover the main stages (clarifying, approach, implementation, review/optimization) as asked; \"betterAnswer\" for the implementation should describe the optimal approach in words (no code).\n\n" : ""}${c.type === "company" && c.round === "behavioral" ? "Judge answers on a specific real situation, the candidate's own actions, and a clear result (STAR). Generic or hypothetical answers score low.\n\n" : ""}Scoring guide: 85+ = clearly strong, 70-84 = solid with gaps, 50-69 = mixed, below 50 = weak. Be calibrated, not generous. Cite specifics from the transcript; no generic advice.`,
         },
         {
           role: "user",
-          content: `Planned topics:\n${planText}\n\nTranscript:\n${transcriptText}`,
+          content: coding && row.problem
+            ? `Problem: "${row.problem.title}" (${row.problem.difficulty})\n"""\n${row.problem.text.slice(0, 4000)}\n"""\n\nCandidate's final code (${row.code?.language ?? "none"}${row.code?.submittedAt ? ", submitted" : ", NOT submitted"}):\n"""\n${row.code?.source?.trim() || "(no code written)"}\n"""\n\nTranscript:\n${transcriptText}`
+            : `Planned topics:\n${planText}\n\nTranscript:\n${transcriptText}`,
         },
       ],
     }).then((r) => r.data));
@@ -144,6 +153,7 @@ ${c.type === "company" && c.round === "behavioral" ? "Judge answers on a specifi
 }
 
 function criteriaFor(c: (typeof interviews.$inferSelect)["config"]): string[] {
+  if (isCodingRound(c)) return ["Problem solving", "Code correctness", "Complexity & optimization", "Communication"];
   if (c.type === "company" && c.round === "behavioral") {
     return ["Communication", "Structure (STAR)", "Ownership & impact", "Values fit"];
   }

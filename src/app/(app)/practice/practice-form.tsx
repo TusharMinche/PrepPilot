@@ -16,9 +16,9 @@ const MODES: { id: Mode; label: string; blurb: string; icon: typeof Building2; l
   {
     id: "dsa",
     label: "DSA",
-    blurb: "One coding problem from topics you already know.",
+    blurb: "A live coding round on a problem from topics you already know.",
     icon: Code2,
-    live: false,
+    live: true,
   },
   {
     id: "resume",
@@ -72,14 +72,9 @@ export function PracticeForm() {
   const leetcode = leetcodeEdit ?? me.data?.leetcodeUsername ?? "";
 
   const create = api.interview.create.useMutation({
-    onSuccess: async ({ id }, input) => {
+    onSuccess: async ({ id }) => {
       await utils.interview.invalidate();
-      if (input.type === "resume") {
-        router.push(`/practice/${id}`);
-      } else {
-        toast.success("Interview saved. The live room for this mode is coming soon.");
-        router.push("/dashboard");
-      }
+      router.push(`/practice/${id}`);
     },
     onError: (err) => toast.error(err.data?.zodError ? "Check the highlighted fields." : err.message),
   });
@@ -280,7 +275,7 @@ export function PracticeForm() {
             <Field
               label="LeetCode username (optional)"
               htmlFor="leetcode"
-              hint="We read your solved list to choose a topic you already know."
+              hint="We read your solved topics on LeetCode, so every tag on the problem is one you've practised. Leave empty for any topic."
             >
               <input
                 id="leetcode"
@@ -298,7 +293,7 @@ export function PracticeForm() {
       <div className="flex justify-end">
         <Button type="submit" size="lg" disabled={!canSubmit}>
           {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {mode === "resume" ? "Continue to interview" : mode === "company" ? "See rounds" : "Create interview"}
+          {mode === "resume" ? "Continue to interview" : mode === "company" ? "See rounds" : create.isPending ? "Picking a problem…" : "Start DSA round"}
         </Button>
       </div>
     </form>

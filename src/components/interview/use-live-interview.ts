@@ -321,10 +321,28 @@ export function useLiveInterview(opts: { id: string; initialTranscript: Turn[] }
     });
   }, []);
 
+  /** Set the mic on/off directly (push-to-talk in the coding room). */
+  const setMute = useCallback((next: boolean) => {
+    setMuted(next);
+    if (micRef.current) micRef.current.muted = next;
+    if (next) sessionRef.current?.sendRealtimeInput({ audioStreamEnd: true });
+  }, []);
+
+  /**
+   * Send the interviewer a text note the candidate doesn't hear (e.g. their
+   * code). turnComplete:true asks for a reply; false just adds context.
+   */
+  const sendNote = useCallback((text: string, turnComplete: boolean) => {
+    const s = sessionRef.current;
+    if (!s) return false;
+    s.sendClientContent({ turns: [{ role: "user", parts: [{ text }] }], turnComplete });
+    return true;
+  }, []);
+
   const levels = useCallback(
     () => ({ ai: playerRef.current?.level() ?? 0, mic: micRef.current?.level() ?? 0 }),
     [],
   );
 
-  return { status, error, turns, live, muted, remainingSec, start, end, toggleMute, levels };
+  return { status, error, turns, live, muted, remainingSec, start, end, toggleMute, setMute, sendNote, levels };
 }

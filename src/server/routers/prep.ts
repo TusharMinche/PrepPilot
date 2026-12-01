@@ -13,6 +13,8 @@ import { ROUND_KINDS, ROUND_META, type RoundKind } from "@/lib/rounds";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 import { claimResearch, ensureResearch, runResearch } from "../company/research";
 import { MAX_RESUME_CHARS } from "./interview";
+import { seenProblemSlugs } from "../interview/dsa";
+import { LeetcodeError, pickCompanyProblem, pickPracticeProblem, userTopics } from "../dsa/leetcode";
 
 async function loadOwned(db: Db, userId: string, id: string) {
   const prep = await db.query.companyPreps.findFirst({
@@ -188,12 +190,33 @@ export const prepRouter = createTRPCRouter({
       await ctx.db.update(companyPreps).set({ updatedAt: new Date() }).where(eq(companyPreps.id, prep.id));
       if (open) return { id: open.id };
 
+      // DSA: one of the company's recent problems, inside the candidate's
+      // LeetCode topics when we know them.
+      let problem = null;
+      if (input.round === "dsa") {
+        try {
+          const known = ctx.user.leetcodeUsername
+            ? await userTopics(ctx.user.id, ctx.user.leetcodeUsername).catch(() => null)
+            : null;
+          const exclude = await seenProblemSlugs(ctx.db, ctx.user.id);
+          const dsa = prep.research.data.dsa;
+          problem = dsa
+            ? await pickCompanyProblem({ problems: dsa.problems, known, exclude })
+            : await pickPracticeProblem({ difficulty: "medium", known, exclude });
+        } catch (err) {
+          if (err instanceof LeetcodeError) throw new TRPCError({ code: "BAD_REQUEST", message: err.message });
+          console.error("[prep.startRound] problem", err);
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Couldn't reach LeetCode. Try again." });
+        }
+      }
+
       const [row] = await ctx.db
         .insert(interviews)
         .values({
           userId: ctx.user.id,
           type: "company",
           prepId: prep.id,
+          problem,
           config: {
             type: "company",
             prepId: prep.id,

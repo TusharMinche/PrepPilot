@@ -38,6 +38,12 @@ export const difficultyEnum = pgEnum("difficulty", ["easy", "medium", "hard"]);
 // Users
 // ─────────────────────────────────────────────────────────────
 
+export type LeetcodeTopics = {
+  username: string;
+  fetchedAt: string; // ISO
+  tags: Array<{ slug: string; name: string; solved: number }>;
+};
+
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
   clerkId: text("clerk_id").notNull().unique(),
@@ -46,6 +52,8 @@ export const users = pgTable("users", {
   avatarUrl: text("avatar_url"),
   // Used by DSA practice to learn which topics the user already knows.
   leetcodeUsername: text("leetcode_username"),
+  // Cached solved-topic counts for that username (refreshed daily).
+  leetcodeTopics: jsonb("leetcode_topics").$type<LeetcodeTopics>(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
@@ -128,6 +136,36 @@ export const companyPreps = pgTable(
 );
 
 // ─────────────────────────────────────────────────────────────
+// DSA problems (LeetCode statements, cached)
+// ─────────────────────────────────────────────────────────────
+
+export const CODE_LANGUAGES = ["python3", "java", "cpp", "javascript"] as const;
+export type CodeLanguage = (typeof CODE_LANGUAGES)[number];
+
+export type DsaProblem = {
+  slug: string;
+  title: string;
+  difficulty: "easy" | "medium" | "hard";
+  topics: Array<{ slug: string; name: string }>;
+  /** Sanitised statement HTML, for display. */
+  html: string;
+  /** Plain-text statement, for the interviewer. */
+  text: string;
+  hints: string[];
+  snippets: Partial<Record<CodeLanguage, string>>;
+};
+
+export const leetcodeProblems = pgTable("leetcode_problems", {
+  slug: text("slug").primaryKey(),
+  paidOnly: integer("paid_only").notNull(), // 1 = premium, statement unavailable
+  data: jsonb("data").$type<DsaProblem>(),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** The candidate's code in a DSA round. */
+export type InterviewCode = { language: CodeLanguage; source: string; submittedAt: string | null };
+
+// ─────────────────────────────────────────────────────────────
 // Interviews
 // ─────────────────────────────────────────────────────────────
 
@@ -177,6 +215,9 @@ export const interviews = pgTable(
     type: interviewTypeEnum("type").notNull(),
     status: interviewStatusEnum("status").default("scheduled").notNull(),
     config: jsonb("config").$type<InterviewConfig>().notNull(),
+    // DSA rounds: the problem being solved and the latest code.
+    problem: jsonb("problem").$type<DsaProblem>(),
+    code: jsonb("code").$type<InterviewCode>(),
     // Set for company rounds: the prep this round belongs to.
     prepId: uuid("prep_id").references(() => companyPreps.id, { onDelete: "cascade" }),
     plan: jsonb("plan").$type<InterviewPlan>(),
