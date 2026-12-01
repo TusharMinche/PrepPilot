@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { ROUND_META, ROUND_ORDER } from "@/lib/rounds";
+import { ROUND_META } from "@/lib/rounds";
 import { cn } from "@/lib/utils";
 import { api } from "@/trpc/react";
 
@@ -21,11 +21,7 @@ export function CompanyPreps() {
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {data.map((p) => {
-          // Latest score per voice round taken so far.
-          const latest = new Map<string, number | null>();
-          for (const i of p.interviews) {
-            if (i.status === "completed" && !latest.has(i.round)) latest.set(i.round, i.score);
-          }
+          const r = p.readiness;
           const open = p.interviews.some((i) => i.status === "scheduled" || i.status === "in_progress");
           return (
             <Link
@@ -48,9 +44,14 @@ export function CompanyPreps() {
                   </span>
                 ) : null}
               </div>
+              {r ? (
+                <p className="mt-4 flex items-baseline gap-2">
+                  <span className="text-[28px] font-medium leading-none tabular-nums text-primary-ink">{r.score}%</span>
+                  <span className="text-[13px] text-fg-variant">{r.band}</span>
+                </p>
+              ) : null}
               <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1.5 text-[13px]">
-                {ROUND_ORDER.filter((k) => ROUND_META[k].live || latest.has(k)).map((k) => {
-                  const score = latest.get(k);
+                {(r?.rounds ?? []).map(({ kind: k, score }) => {
                   return (
                     <div key={k} className="flex items-baseline justify-between gap-2">
                       <dt className="text-fg-variant">{ROUND_META[k].short}</dt>
@@ -72,6 +73,11 @@ export function CompanyPreps() {
                   );
                 })}
               </dl>
+              {r?.next ? (
+                <p className="mt-4 border-t border-outline-subtle pt-3 text-[12px] text-fg-muted">
+                  Next: <span className="text-fg-variant">{ROUND_META[r.next.kind].label}</span>
+                </p>
+              ) : null}
             </Link>
           );
         })}

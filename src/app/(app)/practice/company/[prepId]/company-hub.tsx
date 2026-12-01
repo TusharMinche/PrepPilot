@@ -9,7 +9,8 @@ import { toast } from "sonner";
 import type { CompanyResearchData, SourcedQuestion } from "@/db/schema";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DifficultyPill } from "@/components/ui/difficulty-pill";
-import { ROUND_META, ROUND_ORDER, type RoundKind } from "@/lib/rounds";
+import { ROUND_META, type RoundKind } from "@/lib/rounds";
+import { companyRounds, type Readiness } from "@/lib/readiness";
 import { cn } from "@/lib/utils";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "@/server/root";
@@ -127,11 +128,101 @@ export function CompanyHub({ id }: { id: string }) {
             </p>
           ) : null}
           <p className="text-[15px] leading-relaxed text-fg-variant">{r.data.overview}</p>
+          {data.readiness ? <ReadinessPanel prepId={id} readiness={data.readiness} /> : null}
           <Rounds prepId={id} research={r.data} attempts={data.interviews} />
           <ResearchDetails research={r.data} />
         </>
       )}
     </div>
+  );
+}
+
+// ── Readiness ───────────────────────────────────────────────────
+
+function ReadinessPanel({ prepId, readiness: r }: { prepId: string; readiness: Readiness }) {
+  const router = useRouter();
+  const start = api.prep.startRound.useMutation({
+    onSuccess: ({ id }) => router.push(`/practice/${id}`),
+    onError: (e) => toast.error(e.message),
+  });
+
+  return (
+    <section
+      aria-label="Readiness"
+      className="grid gap-8 rounded-[14px] border border-outline-subtle bg-surface-container p-6 lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]"
+    >
+      <div className="min-w-[160px]">
+        <p className="text-[13px] text-fg-variant">Readiness</p>
+        <p className="mt-2 flex items-baseline gap-1">
+          <span className="text-[48px] font-medium leading-none tabular-nums text-primary-ink">{r.score}</span>
+          <span className="text-[15px] text-fg-muted">%</span>
+        </p>
+        <p className="mt-2 text-[14px] text-fg">{r.band}</p>
+        <p className="mt-1 text-[12px] text-fg-muted">
+          {r.taken} of {r.total} rounds scored
+        </p>
+      </div>
+
+      <dl className="grid content-start gap-y-2 text-[13px]">
+        {r.rounds.map((x) => (
+          <div key={x.kind} className="flex items-baseline justify-between gap-4 border-b border-outline-subtle pb-2 last:border-0">
+            <dt className="text-fg-variant">{ROUND_META[x.kind].label}</dt>
+            <dd
+              className={cn(
+                "font-mono tabular-nums",
+                x.score == null
+                  ? "text-fg-muted"
+                  : x.score >= 70
+                    ? "text-success"
+                    : x.score >= 55
+                      ? "text-warning"
+                      : "text-danger",
+              )}
+            >
+              {x.score != null ? x.score : x.attempted ? "no score" : "not taken"}
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="grid content-start gap-4">
+        {r.weakest ? (
+          <div>
+            <p className="text-[13px] text-fg-variant">Weakest area</p>
+            <p className="mt-1 text-[15px] text-fg">
+              {r.weakest.criterion} <span className="font-mono text-fg-muted">{r.weakest.score}/10</span>
+            </p>
+            <p className="text-[12px] text-fg-muted">in {ROUND_META[r.weakest.round].label}</p>
+          </div>
+        ) : null}
+        {r.next ? (
+          <div>
+            <p className="text-[13px] text-fg-variant">Practise next</p>
+            <p className="mt-1 text-[15px] text-fg">
+              {ROUND_META[r.next.kind].label}
+              <span className="text-fg-muted">
+                {r.next.reason === "not-taken"
+                  ? ", not taken yet"
+                  : r.next.reason === "no-score"
+                    ? ", last attempt was too short to score"
+                    : ", your lowest score"}
+              </span>
+            </p>
+            <Button
+              size="sm"
+              className="mt-3"
+              disabled={start.isPending}
+              onClick={() => start.mutate({ id: prepId, round: r.next!.kind })}
+            >
+              {start.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" strokeWidth={1.5} />}
+              Start {ROUND_META[r.next.kind].short}
+            </Button>
+          </div>
+        ) : (
+          <p className="text-[14px] text-fg-variant">Every round is at 70 or above. Retake any round to keep it fresh.</p>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -147,12 +238,9 @@ function Rounds({
   attempts: Attempt[];
 }) {
   // Rounds the company has, plus the voice rounds every loop includes in some form.
-  const kinds = ROUND_ORDER.filter(
-    (k) =>
-      research.rounds.some((r) => r.kind === k) ||
-      k === "technical" ||
-      k === "behavioral" ||
-      (k === "dsa" && research.dsa),
+  const kinds = companyRounds(
+    research.rounds.map((r) => r.kind),
+    !!research.dsa,
   );
 
   return (
