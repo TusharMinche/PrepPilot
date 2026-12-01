@@ -71,6 +71,7 @@ export function DsaRoom({
   initialTranscript: Turn[];
 }) {
   const call = useLiveInterview({ id, initialTranscript });
+  const design = problem.kind === "lld";
   const router = useRouter();
   const { resolvedTheme } = useTheme();
 
@@ -213,7 +214,9 @@ export function DsaRoom({
         </Link>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14px] font-semibold">{title}</p>
-          <p className="truncate text-[12px] text-fg-muted">{showProblem ? problem.title : "Coding interview"}</p>
+          <p className="truncate text-[12px] text-fg-muted">
+            {showProblem ? problem.title : design ? "Design interview" : "Coding interview"}
+          </p>
         </div>
         {inCall ? (
           <span
@@ -287,7 +290,11 @@ export function DsaRoom({
           {!inCall ? (
             <div className="flex flex-1 items-center justify-center p-6">
               <Lobby
-                blurb="Alex will give you one coding problem. Talk through your approach first, then code it here while Alex stays quiet, and submit for review."
+                blurb={
+                  design
+                    ? "Alex will give you one system to design. Clarify the requirements, name the main classes, then write them here while Alex stays quiet, and submit for review."
+                    : "Alex will give you one coding problem. Talk through your approach first, then code it here while Alex stays quiet, and submit for review."
+                }
                 minutes={minutes}
                 rejoin={initialStatus === "in_progress"}
                 starting={call.status === "starting"}
@@ -371,7 +378,7 @@ export function DsaRoom({
                       {call.muted ? "Unmute" : "Mute"}
                     </Button>
                     <Button size="sm" onClick={startCoding} disabled={!live}>
-                      <Code2 className="h-3.5 w-3.5" /> Start coding
+                      <Code2 className="h-3.5 w-3.5" /> {design ? "Start writing" : "Start coding"}
                     </Button>
                   </>
                 ) : (
@@ -394,7 +401,7 @@ export function DsaRoom({
                 )}
                 <Button size="sm" onClick={() => void submit()} disabled={!live || submitting}>
                   {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-                  Submit code
+                  {design ? "Submit design" : "Submit code"}
                 </Button>
                 <Button
                   variant="danger"

@@ -153,6 +153,12 @@ export type DsaProblem = {
   text: string;
   hints: string[];
   snippets: Partial<Record<CodeLanguage, string>>;
+  /** "dsa" (LeetCode, the default) or "lld" (a generated design problem). */
+  kind?: "dsa" | "lld";
+  /** LLD: extension questions for the interviewer, never shown to the candidate. */
+  followUps?: string[];
+  /** LLD: where the question was reported. */
+  source?: { site: string; url?: string };
 };
 
 export const leetcodeProblems = pgTable("leetcode_problems", {

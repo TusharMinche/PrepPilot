@@ -18,7 +18,7 @@ export const ROUND_META: Record<RoundKind, { label: string; short: string; live:
   lld: {
     label: "Low-level design",
     short: "LLD",
-    live: false,
+    live: true,
     blurb: "Design classes and interfaces for a real system.",
   },
   hld: {
@@ -46,5 +46,5 @@ export const ROUND_ORDER: RoundKind[] = ["dsa", "lld", "hld", "technical", "beha
 
 /** Rounds that use the coding room (problem + editor) instead of the voice-only room. */
 export function isCodingRound(config: { type: InterviewConfig["type"]; round?: RoundKind }): boolean {
-  return config.type === "dsa" || (config.type === "company" && config.round === "dsa");
+  return config.type === "dsa" || (config.type === "company" && (config.round === "dsa" || config.round === "lld"));
 }

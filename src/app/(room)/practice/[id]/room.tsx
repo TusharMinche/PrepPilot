@@ -43,7 +43,7 @@ export function InterviewRoom({ id }: { id: string }) {
     return (
       <DsaRoom
         id={id}
-        title={c.type === "company" ? `${c.company} · DSA` : "DSA round"}
+        title={c.type === "company" ? `${c.company} · ${ROUND_META[c.round].short}` : "DSA round"}
         backHref={c.type === "company" ? `/practice/company/${c.prepId}` : "/practice"}
         problem={data.problem}
         savedCode={data.code}

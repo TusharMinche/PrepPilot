@@ -87,11 +87,14 @@ export async function generateFeedback(id: string): Promise<void> {
   const c = row.config;
   const role = c.type === "dsa" ? "Software Engineer" : c.role;
   const coding = isCodingRound(c);
+  const design = coding && row.problem?.kind === "lld";
   const what =
     c.type === "company"
       ? `${ROUND_META[c.round].label} round of a ${c.company} interview`
-      : coding
-        ? "DSA coding interview"
+      : design
+        ? "low-level design interview"
+        : coding
+          ? "DSA coding interview"
         : `${row.type} interview`;
   const criteria = criteriaFor(c);
   const planText = row.plan
@@ -131,7 +134,7 @@ Return JSON:
       "betterAnswer": "2-4 sentences showing how a strong candidate would answer, using their real experience" } ]
 }
 
-${coding ? "This was a coding round. Judge the final code yourself: is it correct (trace it on the examples and edge cases), what are its time and space complexity, and is it optimal? Credit a clear approach explained before coding, and good handling of the interviewer's questions. In \"questions\", cover the main stages (clarifying, approach, implementation, review/optimization) as asked; \"betterAnswer\" for the implementation should describe the optimal approach in words (no code).\n\n" : ""}${c.type === "company" && c.round === "behavioral" ? "Judge answers on a specific real situation, the candidate's own actions, and a clear result (STAR). Generic or hypothetical answers score low.\n\n" : ""}Scoring guide: 85+ = clearly strong, 70-84 = solid with gaps, 50-69 = mixed, below 50 = weak. Be calibrated, not generous. Cite specifics from the transcript; no generic advice.`,
+${design ? "This was a low-level design round. Judge the final code as a design: are the core entities and responsibilities right, are abstractions and interfaces sensible, is it extensible (could it absorb the interviewer's follow-ups), are patterns used where they help (not forced), and is concurrency considered where relevant? Credit clarifying requirements before designing. In \"questions\", cover the stages (requirements, entities, code, review, follow-ups) as asked; \"betterAnswer\" for the design should describe a strong class structure in words (no code).\n\n" : ""}${coding && !design ? "This was a coding round. Judge the final code yourself: is it correct (trace it on the examples and edge cases), what are its time and space complexity, and is it optimal? Credit a clear approach explained before coding, and good handling of the interviewer's questions. In \"questions\", cover the main stages (clarifying, approach, implementation, review/optimization) as asked; \"betterAnswer\" for the implementation should describe the optimal approach in words (no code).\n\n" : ""}${c.type === "company" && c.round === "behavioral" ? "Judge answers on a specific real situation, the candidate's own actions, and a clear result (STAR). Generic or hypothetical answers score low.\n\n" : ""}Scoring guide: 85+ = clearly strong, 70-84 = solid with gaps, 50-69 = mixed, below 50 = weak. Be calibrated, not generous. Cite specifics from the transcript; no generic advice.`,
         },
         {
           role: "user",
@@ -153,6 +156,9 @@ ${coding ? "This was a coding round. Judge the final code yourself: is it correc
 }
 
 function criteriaFor(c: (typeof interviews.$inferSelect)["config"]): string[] {
+  if (c.type === "company" && c.round === "lld") {
+    return ["Requirements & scoping", "Object-oriented design", "Extensibility & patterns", "Communication"];
+  }
   if (isCodingRound(c)) return ["Problem solving", "Code correctness", "Complexity & optimization", "Communication"];
   if (c.type === "company" && c.round === "behavioral") {
     return ["Communication", "Structure (STAR)", "Ownership & impact", "Values fit"];

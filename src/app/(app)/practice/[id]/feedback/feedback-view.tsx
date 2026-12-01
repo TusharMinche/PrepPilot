@@ -261,19 +261,32 @@ function Solution({
   return (
     <section className="rounded-[14px] border border-outline-subtle bg-surface-container">
       <div className="flex flex-wrap items-center gap-2 border-b border-outline-subtle px-5 py-3">
-        <h2 className="text-[15px] font-semibold">Your solution</h2>
+        <h2 className="text-[15px] font-semibold">{problem.kind === "lld" ? "Your design" : "Your solution"}</h2>
         <span className="text-[13px] text-fg-muted">
           {problem.title} · {code?.language ?? "no code"}
           {code?.submittedAt ? " · submitted" : changed ? " · not submitted" : ""}
         </span>
-        <a
-          href={`https://leetcode.com/problems/${problem.slug}/`}
-          target="_blank"
-          rel="noreferrer"
-          className="ml-auto text-[12px] font-medium text-primary hover:underline"
-        >
-          Open on LeetCode
-        </a>
+        {problem.kind === "lld" ? (
+          problem.source?.url ? (
+            <a
+              href={problem.source.url}
+              target="_blank"
+              rel="noreferrer"
+              className="ml-auto text-[12px] font-medium text-primary hover:underline"
+            >
+              Reported on {problem.source.site}
+            </a>
+          ) : null
+        ) : (
+          <a
+            href={`https://leetcode.com/problems/${problem.slug}/`}
+            target="_blank"
+            rel="noreferrer"
+            className="ml-auto text-[12px] font-medium text-primary hover:underline"
+          >
+            Open on LeetCode
+          </a>
+        )}
       </div>
       {changed ? (
         <pre className="max-h-[60svh] overflow-auto px-5 py-4 font-mono text-[13px] leading-relaxed text-fg">
