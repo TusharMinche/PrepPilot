@@ -6,10 +6,11 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { after } from "next/server";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { companyPreps, companyResearch, interviews } from "@/db/schema";
 import { ROUND_KINDS, ROUND_META, type RoundKind } from "@/lib/rounds";
+import { companyRounds, computeReadiness } from "@/lib/readiness";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 import { claimResearch, ensureResearch, runResearch } from "../company/research";
 import { MAX_RESUME_CHARS } from "./interview";
@@ -37,6 +38,8 @@ async function roundProgress(db: Db, userId: string, prepIds: string[]) {
       status: interviews.status,
       score: interviews.score,
       feedbackStatus: interviews.feedbackStatus,
+      // Only the criteria, for readiness; not the whole report.
+      criteria: sql<Array<{ name: string; score: number }> | null>`${interviews.feedback}->'criteria'`,
       createdAt: interviews.createdAt,
     })
     .from(interviews)
@@ -53,6 +56,7 @@ async function roundProgress(db: Db, userId: string, prepIds: string[]) {
       status: r.status,
       score: r.score,
       feedbackStatus: r.feedbackStatus,
+      criteria: r.criteria,
       createdAt: r.createdAt,
     });
     out.set(r.prepId, list);
@@ -66,6 +70,7 @@ type RoundSummary = {
   status: "scheduled" | "in_progress" | "completed" | "cancelled";
   score: number | null;
   feedbackStatus: string | null;
+  criteria: Array<{ name: string; score: number }> | null;
   createdAt: Date;
 };
 
@@ -84,13 +89,23 @@ export const prepRouter = createTRPCRouter({
         experience: companyPreps.experience,
         updatedAt: companyPreps.updatedAt,
         researchStatus: companyResearch.status,
+        // Just what readiness needs from the research, not the whole blob.
+        researchKinds: sql<RoundKind[] | null>`(select jsonb_agg(r->>'kind') from jsonb_array_elements(${companyResearch.data}->'rounds') r)`,
+        hasDsa: sql<boolean>`coalesce(jsonb_typeof(${companyResearch.data}->'dsa') = 'object', false)`,
       })
       .from(companyPreps)
       .innerJoin(companyResearch, eq(companyResearch.id, companyPreps.researchId))
       .where(eq(companyPreps.userId, ctx.user.id))
       .orderBy(desc(companyPreps.updatedAt));
     const progress = await roundProgress(ctx.db, ctx.user.id, preps.map((p) => p.id));
-    return preps.map((p) => ({ ...p, interviews: progress.get(p.id) ?? [] }));
+    return preps.map(({ researchKinds, hasDsa, ...p }) => {
+      const attempts = progress.get(p.id) ?? [];
+      return {
+        ...p,
+        interviews: attempts,
+        readiness: researchKinds ? computeReadiness(companyRounds(researchKinds, hasDsa), attempts) : null,
+      };
+    });
   }),
 
   /**
@@ -156,6 +171,12 @@ export const prepRouter = createTRPCRouter({
           data: prep.research.data,
         },
         interviews: progress.get(prep.id) ?? [],
+        readiness: prep.research.data
+          ? computeReadiness(
+              companyRounds(prep.research.data.rounds.map((r) => r.kind), !!prep.research.data.dsa),
+              progress.get(prep.id) ?? [],
+            )
+          : null,
       };
     }),
 
