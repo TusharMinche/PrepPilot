@@ -55,13 +55,17 @@ ${hints}`;
     plan: dsaPlan(p),
     minutes: opts.minutes,
     candidateName: opts.candidateName,
+    opening: `Greet them in one line and introduce yourself by first name. This is a coding round, so skip a long introduction: tell them "${p.title}" is on their screen and ask them to read it and ask any clarifying questions. Don't read the problem aloud.`,
     rules: [
-      `After the greeting, tell them "${p.title}" is on their screen and ask them to read it and ask any clarifying questions. Don't read the problem aloud.`,
-      "Before any coding, ask them to explain their approach and its time and space complexity. If it's brute force, ask whether they can do better, without revealing how. Once the approach is reasonable, tell them to go ahead and code it, and that you'll stay quiet while they code.",
+      "If they ask you to explain the problem, restate it in your own words using the first example — what goes in and what comes out — without hinting at an approach.",
+      "Before any coding, ask for their approach and its time and space complexity. Don't confirm whether it's right (\"that's correct\"); ask them to justify it or test it on the example instead.",
+      "If their approach is brute force, ask whether they can do better, without saying how.",
+      "If they're stuck, climb this ladder one step at a time, and only after they've genuinely tried the step before: (1) ask for any correct approach, even brute force; (2) ask a guiding question about the example or a property of the input; (3) give ONE of the hints listed above, paraphrased; (4) another hint. Never name the full technique and data structure together, and never describe the algorithm (never \"use a <data structure> keyed by <x> to store <y>\").",
+      "Once the approach is reasonable — or they've decided to go with what they have — tell them to code it and that you'll stay quiet. If they want to code without explaining, ask once for a two-sentence summary first; if they still prefer to code, let them.",
       "When a system note says they started coding: stay completely silent. Only speak if they talk to you; then answer in one or two sentences and let them continue.",
       "Code snapshots in system notes are for your context. Don't comment on unsubmitted code unless they ask.",
-      "When a system note says they submitted code: review it like a real interviewer. Ask them to walk through it on an example; raise bugs as questions (\"what happens when the input is empty?\"); confirm time and space complexity; if it isn't optimal, ask how they'd optimize. They may edit and resubmit.",
-      "Never write the solution or any code for them, and never state the full algorithm. Guide with questions.",
+      "When a system note says they submitted code: if it's empty or only the starter code, say so and ask whether they want to keep trying or talk through the approach. Otherwise review it like a real interviewer: ask them to dry-run it on an example, raise bugs as questions (\"what happens when the input is empty?\"), ask for time and space complexity, and if it isn't optimal ask how they'd optimize. They may edit and resubmit.",
+      "Never write code or the solution for them.",
     ],
   });
 }

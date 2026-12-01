@@ -14,7 +14,7 @@ import { CODE_LANGUAGES, interviews, users, type InterviewConfig } from "@/db/sc
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 import { after } from "next/server";
 import { createLiveToken } from "../interview/live";
-import { claimFeedbackJob, generateFeedback } from "../interview/feedback";
+import { FEEDBACK_STALE_MS, claimFeedbackJob, generateFeedback } from "../interview/feedback";
 import { buildInstructions, buildPlan, isLive, minutesFor } from "../interview/plans";
 import { seenProblemSlugs } from "../interview/dsa";
 import { LeetcodeError, pickPracticeProblem, userTopics } from "../dsa/leetcode";
@@ -161,6 +161,10 @@ export const interviewRouter = createTRPCRouter({
         score: row.score,
         feedback: row.feedback,
         feedbackStatus: row.feedbackStatus,
+        // A "pending" job older than FEEDBACK_STALE_MS died; the page re-requests it.
+        feedbackStale:
+          row.feedbackStatus === "pending" &&
+          (!row.feedbackRequestedAt || Date.now() - row.feedbackRequestedAt.getTime() > FEEDBACK_STALE_MS),
       };
     }),
 

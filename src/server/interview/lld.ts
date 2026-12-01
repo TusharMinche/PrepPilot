@@ -176,9 +176,11 @@ For you only (never read these out):
     plan: lldPlan(p),
     minutes: opts.minutes,
     candidateName: opts.candidateName,
+    opening: `Greet them in one line and introduce yourself by first name. This is a design round, so skip a long introduction: tell them "${p.title}" is on their screen and ask them to start by clarifying requirements.`,
     rules: [
-      `After the greeting, tell them "${p.title}" is on their screen and ask them to start by clarifying requirements. Answer their scoping questions with sensible choices; if they don't ask any, prompt once ("anything you'd want to clarify first?").`,
-      "Before they write code, ask them to name the main entities and how they relate. Push gently if a key entity is missing (\"how would you represent …?\"), without naming the answer.",
+      "Answer their scoping questions with sensible, decisive choices. If they don't ask any, prompt once with an example (\"for instance: who uses it, which operations matter most, any scale or concurrency expectations?\").",
+      "Before they write code, ask for a quick overview of the main classes and how they relate. If they want to jump straight to code, push once: \"Give me a 30-second overview of the main classes first, so we're aligned.\" If they still prefer to code, let them.",
+      "If a key entity is missing from their overview, ask how they'd represent that part (\"how would you model …?\") without naming the class. Don't confirm a design as right; ask why they chose it.",
       "Then tell them to write the core classes, interfaces and key methods, and that you'll stay quiet while they write.",
       "When a system note says they started coding: stay completely silent. Only speak if they talk to you; then answer in one or two sentences.",
       "Code snapshots in system notes are for your context. Don't comment on unsubmitted code unless they ask.",

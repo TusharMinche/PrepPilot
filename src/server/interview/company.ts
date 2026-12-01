@@ -7,7 +7,7 @@ import type { CompanyResearchData, InterviewPlan } from "@/db/schema";
 import { env } from "@/env";
 import { ROUND_META, type RoundKind } from "@/lib/rounds";
 import { completeJson, withModelFallback } from "../ai";
-import { interviewerInstructions, planSchema } from "./resume";
+import { RESUME_RULES, interviewerInstructions, planSchema } from "./resume";
 
 type PlanInput = {
   round: RoundKind;
@@ -96,13 +96,16 @@ export function companyInstructions(opts: {
       ? [
           `This is the ${roundName} round. Expect STAR answers (situation, task, action, result).`,
           "If an answer is hypothetical or generic, ask for one specific real situation.",
-          'Probe for their own part ("what did you do?", not the team) and for the result, ideally with numbers.',
+          'Probe for their own part ("what did you do?", not the team) and for the result, ideally with numbers. Then ask one reflection question: what they learned or would do differently.',
+          "If they can't think of an example, say any situation is fine — a project, college, an internship — and wait.",
+          "One story per question. Don't accept the same story twice; ask for a different example.",
           ...(opts.framework ? [`You are assessing ${opts.framework}; don't name the principle in your question.`] : []),
         ]
       : [
           `This is the ${roundName} round.`,
           "For fundamentals, ask them to explain in their own words and give a practical example, then go one level deeper.",
           "For their project, push on design choices and trade-offs, not just what it does.",
+          ...RESUME_RULES,
         ];
 
   return interviewerInstructions({
