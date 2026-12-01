@@ -3,6 +3,8 @@
  * these kinds; each kind has its own room and feedback criteria.
  * Safe to import on the client.
  */
+import type { InterviewConfig } from "@/db/schema";
+
 export const ROUND_KINDS = ["dsa", "lld", "hld", "technical", "behavioral"] as const;
 export type RoundKind = (typeof ROUND_KINDS)[number];
 
@@ -10,7 +12,7 @@ export const ROUND_META: Record<RoundKind, { label: string; short: string; live:
   dsa: {
     label: "DSA",
     short: "DSA",
-    live: false,
+    live: true,
     blurb: "Coding problems from the company's most-asked topics.",
   },
   lld: {
@@ -41,3 +43,8 @@ export const ROUND_META: Record<RoundKind, { label: string; short: string; live:
 
 /** Display order on the company page. */
 export const ROUND_ORDER: RoundKind[] = ["dsa", "lld", "hld", "technical", "behavioral"];
+
+/** Rounds that use the coding room (problem + editor) instead of the voice-only room. */
+export function isCodingRound(config: { type: InterviewConfig["type"]; round?: RoundKind }): boolean {
+  return config.type === "dsa" || (config.type === "company" && config.round === "dsa");
+}

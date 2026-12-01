@@ -10,13 +10,14 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { and, avg, count, desc, eq, gte, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { interviews, users, type InterviewConfig } from "@/db/schema";
-import { env } from "@/env";
+import { CODE_LANGUAGES, interviews, users, type InterviewConfig } from "@/db/schema";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 import { after } from "next/server";
 import { createLiveToken } from "../interview/live";
 import { claimFeedbackJob, generateFeedback } from "../interview/feedback";
-import { buildInstructions, buildPlan, isLive } from "../interview/plans";
+import { buildInstructions, buildPlan, isLive, minutesFor } from "../interview/plans";
+import { seenProblemSlugs } from "../interview/dsa";
+import { LeetcodeError, pickPracticeProblem, userTopics } from "../dsa/leetcode";
 
 type InterviewRow = typeof interviews.$inferSelect;
 
@@ -79,6 +80,7 @@ export const interviewRouter = createTRPCRouter({
 
   create: protectedProcedure.input(createInput).mutation(async ({ ctx, input }) => {
     let config: InterviewConfig;
+    let problem = null;
     if (input.type === "dsa") {
       const username = input.leetcodeUsername || null;
       config = { type: "dsa", difficulty: input.difficulty, leetcodeUsername: username };
@@ -89,16 +91,55 @@ export const interviewRouter = createTRPCRouter({
           .set({ leetcodeUsername: username, updatedAt: new Date() })
           .where(eq(users.id, ctx.user.id));
       }
+      // Pick the problem now, so the room can show it straight away.
+      try {
+        const known = username ? await userTopics(ctx.user.id, username) : null;
+        problem = await pickPracticeProblem({
+          difficulty: input.difficulty,
+          known,
+          exclude: await seenProblemSlugs(ctx.db, ctx.user.id),
+        });
+      } catch (err) {
+        if (err instanceof LeetcodeError) throw new TRPCError({ code: "BAD_REQUEST", message: err.message });
+        console.error("[interview.create] problem", err);
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Couldn't reach LeetCode. Try again." });
+      }
     } else {
       config = input;
     }
 
     const [row] = await ctx.db
       .insert(interviews)
-      .values({ userId: ctx.user.id, type: input.type, config })
+      .values({ userId: ctx.user.id, type: input.type, config, problem })
       .returning({ id: interviews.id });
     return { id: row!.id };
   }),
+
+  /** Autosave the DSA editor. Allowed until the interview ends. */
+  saveCode: protectedProcedure
+    .input(
+      z.object({
+        id: z.string().uuid(),
+        language: z.enum(CODE_LANGUAGES),
+        source: z.string().max(50_000),
+        submitted: z.boolean().default(false),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const row = await loadOwned(ctx.db, ctx.user.id, input.id);
+      if (row.status === "completed" || row.status === "cancelled") return { saved: false };
+      await ctx.db
+        .update(interviews)
+        .set({
+          code: {
+            language: input.language,
+            source: input.source,
+            submittedAt: input.submitted ? new Date().toISOString() : (row.code?.submittedAt ?? null),
+          },
+        })
+        .where(eq(interviews.id, row.id));
+      return { saved: true };
+    }),
 
   /** Everything the interview room needs to render before the call starts. */
   get: protectedProcedure
@@ -114,7 +155,9 @@ export const interviewRouter = createTRPCRouter({
         startedAt: row.startedAt,
         endedAt: row.endedAt,
         durationSec: row.durationSec,
-        minutes: env.INTERVIEW_MINUTES,
+        minutes: minutesFor(row.config),
+        problem: row.problem,
+        code: row.code,
         score: row.score,
         feedback: row.feedback,
         feedbackStatus: row.feedbackStatus,
@@ -171,7 +214,7 @@ export const interviewRouter = createTRPCRouter({
       if (row.status === "completed" || row.status === "cancelled") {
         throw new TRPCError({ code: "BAD_REQUEST", message: "This interview has already ended." });
       }
-      const minutes = env.INTERVIEW_MINUTES;
+      const minutes = minutesFor(row.config);
       if (row.startedAt && Date.now() - row.startedAt.getTime() > (minutes + 5) * 60_000) {
         await finish(ctx.db, row, "time_up");
         throw new TRPCError({ code: "BAD_REQUEST", message: "This interview's time is up." });
@@ -300,6 +343,7 @@ export const interviewRouter = createTRPCRouter({
         status: interviews.status,
         config: interviews.config,
         score: interviews.score,
+        problemTitle: sql<string | null>`${interviews.problem}->>'title'`,
         createdAt: interviews.createdAt,
       })
       .from(interviews)

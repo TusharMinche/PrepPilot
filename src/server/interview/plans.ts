@@ -6,16 +6,26 @@ import { TRPCError } from "@trpc/server";
 import { eq } from "drizzle-orm";
 import type { Db } from "@/db";
 import { companyPreps, type InterviewConfig, type InterviewPlan, type interviews } from "@/db/schema";
-import { ROUND_META } from "@/lib/rounds";
+import { env } from "@/env";
+import { ROUND_META, isCodingRound } from "@/lib/rounds";
 import { buildCompanyPlan, companyInstructions } from "./company";
+import { dsaInstructions, dsaPlan } from "./dsa";
 import { buildResumePlan, resumeInstructions } from "./resume";
 
 type Row = typeof interviews.$inferSelect;
 
 export function isLive(config: InterviewConfig): boolean {
-  if (config.type === "resume") return true;
-  if (config.type === "company") return ROUND_META[config.round].live;
-  return false;
+  if (config.type === "resume" || config.type === "dsa") return true;
+  return ROUND_META[config.round].live;
+}
+
+export function minutesFor(config: InterviewConfig): number {
+  return isCodingRound(config) ? env.DSA_MINUTES : env.INTERVIEW_MINUTES;
+}
+
+function problemOf(row: Row) {
+  if (!row.problem) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "This round has no problem yet." });
+  return row.problem;
 }
 
 async function loadPrep(db: Db, prepId: string) {
@@ -33,6 +43,7 @@ async function loadPrep(db: Db, prepId: string) {
 
 export async function buildPlan(db: Db, row: Row): Promise<InterviewPlan> {
   const c = row.config;
+  if (isCodingRound(c)) return dsaPlan(problemOf(row));
   if (c.type === "resume") return buildResumePlan(c.resumeText, c.role);
   if (c.type === "company") {
     const { prep, research } = await loadPrep(db, c.prepId);
@@ -56,6 +67,15 @@ export async function buildInstructions(
   candidateName: string | null,
 ): Promise<string> {
   const c = row.config;
+  if (isCodingRound(c)) {
+    return dsaInstructions({
+      problem: problemOf(row),
+      minutes,
+      candidateName,
+      company: c.type === "company" ? c.company : null,
+      role: c.type === "company" ? c.role : "Software Engineer",
+    });
+  }
   if (c.type === "resume") return resumeInstructions({ plan, role: c.role, minutes, candidateName });
   if (c.type === "company") {
     const { prep, research } = await loadPrep(db, c.prepId);

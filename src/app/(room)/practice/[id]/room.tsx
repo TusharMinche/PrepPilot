@@ -9,7 +9,8 @@ import { cn } from "@/lib/utils";
 import { api } from "@/trpc/react";
 import { useLiveInterview, type CallStatus, type Turn } from "@/components/interview/use-live-interview";
 import { TranscriptView } from "@/components/interview/transcript-view";
-import { ROUND_META } from "@/lib/rounds";
+import { ROUND_META, isCodingRound } from "@/lib/rounds";
+import { DsaRoom } from "./dsa-room";
 
 export function InterviewRoom({ id }: { id: string }) {
   const { data, isLoading, error } = api.interview.get.useQuery(
@@ -28,11 +29,27 @@ export function InterviewRoom({ id }: { id: string }) {
     return <Notice title="Interview not found" body="It may have been deleted, or it belongs to another account." />;
   }
   const c = data.config;
-  if (c.type === "dsa" || (c.type === "company" && !ROUND_META[c.round].live)) {
+  if (c.type === "company" && !ROUND_META[c.round].live) {
     return (
       <Notice
         title="Not live yet"
         body="This round doesn't have a live room yet. Resume, technical and behavioural rounds work today."
+      />
+    );
+  }
+
+  if (isCodingRound(c)) {
+    if (!data.problem) return <Notice title="No problem yet" body="This round doesn't have a problem assigned. Start it again from Practice." />;
+    return (
+      <DsaRoom
+        id={id}
+        title={c.type === "company" ? `${c.company} · DSA` : "DSA round"}
+        backHref={c.type === "company" ? `/practice/company/${c.prepId}` : "/practice"}
+        problem={data.problem}
+        savedCode={data.code}
+        minutes={data.minutes}
+        initialStatus={data.status}
+        initialTranscript={data.transcript}
       />
     );
   }
@@ -57,7 +74,7 @@ export function InterviewRoom({ id }: { id: string }) {
     <Room
       id={id}
       {...info}
-      role={c.role}
+      role={c.type === "dsa" ? "Software Engineer" : c.role}
       minutes={data.minutes}
       initialStatus={data.status}
       initialTranscript={data.transcript}
@@ -195,7 +212,7 @@ function Room({
   );
 }
 
-function statusLine(status: CallStatus, speaking?: Turn["role"]) {
+export function statusLine(status: CallStatus, speaking?: Turn["role"]) {
   if (status === "reconnecting") return "Reconnecting…";
   if (status === "ending") return "Wrapping up…";
   if (speaking === "interviewer") return "Alex is speaking";
@@ -203,7 +220,7 @@ function statusLine(status: CallStatus, speaking?: Turn["role"]) {
   return "Your turn. Speak whenever you're ready.";
 }
 
-function Lobby({
+export function Lobby({
   blurb,
   minutes,
   rejoin,
@@ -259,7 +276,7 @@ function EndedCard() {
 }
 
 /** The line being spoken right now (or the last one), like call captions. */
-function Caption({ live, last }: { live: { role: Turn["role"]; text: string } | null; last?: Turn }) {
+export function Caption({ live, last }: { live: { role: Turn["role"]; text: string } | null; last?: Turn }) {
   const line = live ?? (last ? { role: last.role, text: last.text } : null);
   if (!line) return null;
   const words = line.text.split(" ");
@@ -275,7 +292,7 @@ function Caption({ live, last }: { live: { role: Turn["role"]; text: string } | 
 }
 
 /** Pulses with whoever is talking. Driven by rAF + refs, not React state. */
-function Orb({ levels }: { levels: () => { ai: number; mic: number } }) {
+export function Orb({ levels, small = false }: { levels: () => { ai: number; mic: number }; small?: boolean }) {
   const core = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -298,17 +315,20 @@ function Orb({ levels }: { levels: () => { ai: number; mic: number } }) {
   }, [levels]);
 
   return (
-    <div className="relative grid h-48 w-48 place-items-center">
+    <div className={cn("relative grid shrink-0 place-items-center", small ? "h-10 w-10" : "h-48 w-48")}>
       <div ref={ring} className="absolute inset-0 rounded-full border-2 border-secondary" />
       <div
         ref={core}
-        className="h-32 w-32 rounded-full bg-[radial-gradient(circle_at_35%_30%,var(--primary-hover),var(--primary-pressed))] shadow-[0_0_60px_-10px_var(--primary)]"
+        className={cn(
+          "rounded-full bg-[radial-gradient(circle_at_35%_30%,var(--primary-hover),var(--primary-pressed))]",
+          small ? "h-7 w-7" : "h-32 w-32 shadow-[0_0_60px_-10px_var(--primary)]",
+        )}
       />
     </div>
   );
 }
 
-function Timer({ sec }: { sec: number }) {
+export function Timer({ sec }: { sec: number }) {
   const m = Math.floor(sec / 60);
   const s = String(sec % 60).padStart(2, "0");
   return (
@@ -323,7 +343,7 @@ function Timer({ sec }: { sec: number }) {
   );
 }
 
-function Notice({ title, body }: { title: string; body: string }) {
+export function Notice({ title, body }: { title: string; body: string }) {
   return (
     <div className="grid min-h-svh place-items-center px-4">
       <div className="max-w-md space-y-3 text-center">

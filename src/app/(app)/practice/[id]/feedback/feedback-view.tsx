@@ -9,7 +9,11 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { TranscriptPanel } from "@/components/interview/transcript-view";
 import { cn } from "@/lib/utils";
 import { ROUND_META } from "@/lib/rounds";
+import type { inferRouterOutputs } from "@trpc/server";
+import type { AppRouter } from "@/server/root";
 import { api } from "@/trpc/react";
+
+type RouterGet = inferRouterOutputs<AppRouter>["interview"]["get"];
 
 const VERDICT: Record<InterviewFeedback["verdict"], { label: string; cls: string }> = {
   strong_hire: { label: "Strong hire", cls: "bg-success/15 text-success" },
@@ -59,9 +63,12 @@ export function FeedbackView({ id, initialTab }: { id: string; initialTab: Tab }
     data.config.type === "resume"
       ? `Resume interview · ${data.config.role}`
       : data.config.type === "company"
-        ? `${data.config.company} · ${ROUND_META[data.config.round].label}`
-        : "DSA round";
+        ? `${data.config.company} · ${ROUND_META[data.config.round].label}${data.problem ? ` · ${data.problem.title}` : ""}`
+        : `DSA · ${data.problem?.title ?? "round"}`;
   const backHref = data.config.type === "company" ? `/practice/company/${data.config.prepId}` : "/dashboard";
+  const solution = data.problem ? (
+    <Solution problem={data.problem} code={data.code} />
+  ) : null;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -117,6 +124,8 @@ export function FeedbackView({ id, initialTab }: { id: string; initialTab: Tab }
           </div>
         </Panel>
       )}
+
+      {data.status === "completed" ? solution : null}
 
       {data.feedbackStatus !== "ready" && data.transcript.length > 0 ? (
         <section className="rounded-[14px] border border-outline-subtle bg-surface-container">
@@ -238,6 +247,42 @@ function Report({
         )}
       </section>
     </>
+  );
+}
+
+function Solution({
+  problem,
+  code,
+}: {
+  problem: NonNullable<RouterGet["problem"]>;
+  code: RouterGet["code"];
+}) {
+  const changed = code && code.source.trim() !== (problem.snippets[code.language] ?? "").trim();
+  return (
+    <section className="rounded-[14px] border border-outline-subtle bg-surface-container">
+      <div className="flex flex-wrap items-center gap-2 border-b border-outline-subtle px-5 py-3">
+        <h2 className="text-[15px] font-semibold">Your solution</h2>
+        <span className="text-[13px] text-fg-muted">
+          {problem.title} · {code?.language ?? "no code"}
+          {code?.submittedAt ? " · submitted" : changed ? " · not submitted" : ""}
+        </span>
+        <a
+          href={`https://leetcode.com/problems/${problem.slug}/`}
+          target="_blank"
+          rel="noreferrer"
+          className="ml-auto text-[12px] font-medium text-primary hover:underline"
+        >
+          Open on LeetCode
+        </a>
+      </div>
+      {changed ? (
+        <pre className="max-h-[60svh] overflow-auto px-5 py-4 font-mono text-[13px] leading-relaxed text-fg">
+          {code!.source}
+        </pre>
+      ) : (
+        <p className="px-5 py-4 text-[13px] text-fg-muted">No code was written in this round.</p>
+      )}
+    </section>
   );
 }
 
