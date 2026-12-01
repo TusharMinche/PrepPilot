@@ -14,6 +14,7 @@ import { createTRPCRouter, protectedProcedure } from "../trpc";
 import { claimResearch, ensureResearch, runResearch } from "../company/research";
 import { MAX_RESUME_CHARS } from "./interview";
 import { seenProblemSlugs } from "../interview/dsa";
+import { pickLldProblem } from "../interview/lld";
 import { LeetcodeError, pickCompanyProblem, pickPracticeProblem, userTopics } from "../dsa/leetcode";
 
 async function loadOwned(db: Db, userId: string, id: string) {
@@ -193,6 +194,22 @@ export const prepRouter = createTRPCRouter({
       // DSA: one of the company's recent problems, inside the candidate's
       // LeetCode topics when we know them.
       let problem = null;
+      if (input.round === "lld") {
+        try {
+          problem = await pickLldProblem({
+            reported: prep.research.data.lldQuestions,
+            exclude: await seenProblemSlugs(ctx.db, ctx.user.id),
+            company: prep.company,
+            experience: prep.experience,
+          });
+        } catch (err) {
+          console.error("[prep.startRound] lld", err);
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Couldn't prepare the design problem (the AI service is busy). Try again.",
+          });
+        }
+      }
       if (input.round === "dsa") {
         try {
           const known = ctx.user.leetcodeUsername

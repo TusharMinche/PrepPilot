@@ -10,6 +10,7 @@ import { env } from "@/env";
 import { ROUND_META, isCodingRound } from "@/lib/rounds";
 import { buildCompanyPlan, companyInstructions } from "./company";
 import { dsaInstructions, dsaPlan } from "./dsa";
+import { lldInstructions, lldPlan } from "./lld";
 import { buildResumePlan, resumeInstructions } from "./resume";
 
 type Row = typeof interviews.$inferSelect;
@@ -43,7 +44,10 @@ async function loadPrep(db: Db, prepId: string) {
 
 export async function buildPlan(db: Db, row: Row): Promise<InterviewPlan> {
   const c = row.config;
-  if (isCodingRound(c)) return dsaPlan(problemOf(row));
+  if (isCodingRound(c)) {
+    const p = problemOf(row);
+    return p.kind === "lld" ? lldPlan(p) : dsaPlan(p);
+  }
   if (c.type === "resume") return buildResumePlan(c.resumeText, c.role);
   if (c.type === "company") {
     const { prep, research } = await loadPrep(db, c.prepId);
@@ -68,7 +72,7 @@ export async function buildInstructions(
 ): Promise<string> {
   const c = row.config;
   if (isCodingRound(c)) {
-    return dsaInstructions({
+    return (problemOf(row).kind === "lld" ? lldInstructions : dsaInstructions)({
       problem: problemOf(row),
       minutes,
       candidateName,
