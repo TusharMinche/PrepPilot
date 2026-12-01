@@ -45,11 +45,12 @@ export function FeedbackView({ id, initialTab }: { id: string; initialTab: Tab }
     onSuccess: () => utils.interview.get.invalidate({ id }),
   });
 
-  // Older interviews (finished before feedback existed) have no status yet: ask once.
+  // Ask once when there's no job yet (older interviews), or when a pending
+  // job died (e.g. the server restarted mid-way).
   const asked = useRef(false);
   useEffect(() => {
     if (!data || asked.current) return;
-    if (data.status === "completed" && data.feedbackStatus == null) {
+    if (data.status === "completed" && (data.feedbackStatus == null || data.feedbackStale)) {
       asked.current = true;
       request.mutate({ id });
     }
