@@ -173,6 +173,7 @@
   body {
     background: var(--background);
     color: var(--on-surface);
+    overflow-x: clip;
   }
 
   body {

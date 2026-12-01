@@ -46,3 +46,6 @@ skills-lock.json
 .agents/
 .claude/skills/
 .env*
+
+# Hallmark design-run records
+.hallmark/
