@@ -15,7 +15,7 @@ import { createTRPCRouter, protectedProcedure } from "../trpc";
 import { after } from "next/server";
 import { createLiveToken } from "../interview/live";
 import { FEEDBACK_STALE_MS, claimFeedbackJob, generateFeedback } from "../interview/feedback";
-import { buildInstructions, buildPlan, isLive, minutesFor } from "../interview/plans";
+import { buildInstructions, buildPlan, isLive, minutesFor, quickPlan } from "../interview/plans";
 import { seenProblemSlugs } from "../interview/dsa";
 import { LeetcodeError, pickPracticeProblem, userTopics } from "../dsa/leetcode";
 
@@ -225,7 +225,10 @@ export const interviewRouter = createTRPCRouter({
       }
 
       try {
-        const plan = row.plan ?? (await buildPlan(ctx.db, row));
+        // Never wait on a text model here: the lobby builds the tailored plan
+        // in the background (prepare); if it isn't ready, start from a plan
+        // made without any model call.
+        const plan = row.plan ?? (await quickPlan(ctx.db, row));
         const instructions = await buildInstructions(ctx.db, row, plan, minutes, ctx.user.name);
         const live = await createLiveToken(instructions, minutes);
 
