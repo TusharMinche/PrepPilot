@@ -134,7 +134,7 @@ const structuredSchema = z.object({
 type WebResearch = Omit<CompanyResearchData, "dsa">;
 
 async function webResearch(company: string, role: string, experience: string): Promise<WebResearch> {
-  const { report, sources: cited } = await withModelFallback([env.RESEARCH_MODEL, env.MOCK_MODEL], (model) =>
+  const { report, sources: cited } = await withModelFallback([env.RESEARCH_MODEL, env.MOCK_MODEL, env.LITE_MODEL], (model) =>
     groundedReport(model, company, role, experience),
   );
 

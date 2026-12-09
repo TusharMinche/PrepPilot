@@ -7,7 +7,8 @@
  */
 import { z } from "zod";
 import type { InterviewPlan } from "@/db/schema";
-import { completeJson } from "../ai";
+import { env } from "@/env";
+import { completeJson, withModelFallback } from "../ai";
 
 export const planSchema = z.object({
   candidateSummary: z.string().min(1).max(600),
@@ -23,13 +24,21 @@ export const planSchema = z.object({
     .max(6),
 });
 
-export async function buildResumePlan(resumeText: string, role: string): Promise<InterviewPlan> {
-  const { data } = await completeJson({
-    schema: planSchema,
-    messages: [
-      {
-        role: "system",
-        content: `You prepare a spoken technical interview for a "${role}" candidate based on their resume.
+export async function buildResumePlan(
+  resumeText: string,
+  role: string,
+): Promise<InterviewPlan> {
+  // Fallback chain: a retired or busy model moves on to the next one.
+  const { data } = await withModelFallback(
+    [env.MOCK_MODEL, env.FEEDBACK_MODEL, env.LITE_MODEL],
+    (model) =>
+      completeJson({
+        model,
+        schema: planSchema,
+        messages: [
+          {
+            role: "system",
+            content: `You prepare a spoken technical interview for a "${role}" candidate based on their resume.
 
 Return JSON: {
   "candidateSummary": string (2-3 sentences: current role, strongest skills, notable projects),
@@ -41,10 +50,11 @@ Rules:
 - Every question must be answerable out loud with no code editor, and tied to something on the resume.
 - 2-3 questions per topic, each one sentence. Prefer "why/how" questions over trivia.
 - Do not invent facts that are not in the resume.`,
-      },
-      { role: "user", content: `Resume:\n"""\n${resumeText}\n"""` },
-    ],
-  });
+          },
+          { role: "user", content: `Resume:\n"""\n${resumeText}\n"""` },
+        ],
+      }),
+  );
   return data;
 }
 
@@ -63,9 +73,9 @@ export function resumeInstructions(opts: {
 
 /** Rules for rounds that dig into the candidate's resume. */
 export const RESUME_RULES = [
-  "When they describe team work, ask what their own part was (\"what did you build yourself?\").",
+  'When they describe team work, ask what their own part was ("what did you build yourself?").',
   "A resume can list things that are planned or only partly built. If they say so, ask briefly what exists today and what they'd do next, then move on without pressing.",
-  "Prefer \"how\" and \"why\" over trivia: how it works, why that choice, what broke, what they'd change.",
+  'Prefer "how" and "why" over trivia: how it works, why that choice, what broke, what they\'d change.',
 ];
 
 /** Shared live-interviewer prompt: persona line + plan + how to run a voice interview. */

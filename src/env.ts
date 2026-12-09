@@ -29,7 +29,7 @@ const schema = z.object({
     .string()
     .url()
     .default("https://generativelanguage.googleapis.com/v1beta/openai"),
-  MOCK_MODEL: z.string().default("gemini-2.5-flash"),
+  MOCK_MODEL: z.string().default("gemini-3.8-flash"),
   // Optional `reasoning_effort` hint for thinking models ("none" | "low" |
   // "medium" | "high"). Left unset by default so providers that reject the
   // param (most non-reasoning models) still work.
@@ -46,7 +46,7 @@ const schema = z.object({
   DSA_MINUTES: z.coerce.number().int().min(10).max(90).default(30),
   // Company research (Google Search grounding). Needs a model that supports
   // the googleSearch tool on the free tier.
-  RESEARCH_MODEL: z.string().default("gemini-2.5-flash"),
+  RESEARCH_MODEL: z.string().default("gemini-3.8-flash"),
   // Light model for easy JSON conversions, and the last fallback when the
   // bigger free-tier models are overloaded.
   LITE_MODEL: z.string().default("gemini-3.5-flash-lite"),
